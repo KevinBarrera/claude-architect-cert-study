@@ -99,6 +99,29 @@ fieldset.q.wrong{border-color:var(--danger);background:#fdf2f2}
 .pill.red{background:#fce8e8;color:#8b1a1a}
 .pill.yellow{background:#fff6db;color:#7a5200}
 </style>
+<style id="dm-css">
+html.dark{
+  --bg:#15171c; --surface:#1e222a; --ink:#e7e5e1; --muted:#9aa1ad;
+  --accent:#e08a64; --accent-soft:#3a2b21; --ok:#62b88c; --warn:#d9a04a;
+  --danger:#de7e77; --code-bg:#12141a; --border:#333947;
+  color-scheme:dark;
+}
+html.dark .callout.tip{background:#1d2b23}
+html.dark .callout.trap{background:#2d1f1e}
+html.dark .q.correct,html.dark fieldset.correct{background:#1d2b23}
+html.dark .q.wrong,html.dark .q.incorrect,html.dark fieldset.wrong{background:#2d1f1e}
+html.dark .q .expl{background:#1f2433}
+html.dark .sr-critical,html.dark .routing-cell.human{background:#33291a}
+html.dark .routing-cell.automate{background:#1d2b23}
+html.dark .ps{background:#2a2f3a}
+html.dark svg{background:#f6f3ee;border-radius:10px}
+html.dark [style*="background:#e"],html.dark [style*="background:#f"],html.dark [style*="background:#d"]{background:#262b34!important;color:var(--ink)!important}
+.dm-toggle{position:fixed;bottom:18px;right:18px;z-index:999;width:44px;height:44px;
+  border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);
+  font-size:1.15rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);line-height:1}
+</style>
+<script>(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');})();</script>
 </head>
 <body>
 
@@ -712,5 +735,11 @@ document.getElementById('check-btn').addEventListener('click', function() {
   document.getElementById('check-btn').disabled = true;
 });
 </script>
+<script>(function(){var b=document.createElement('button');b.className='dm-toggle';
+b.setAttribute('aria-label','Toggle dark mode');b.title='Toggle dark mode';
+function ic(){b.textContent=document.documentElement.classList.contains('dark')?'\u2600\uFE0F':'\uD83C\uDF19'}
+ic();b.onclick=function(){var d=document.documentElement.classList.toggle('dark');
+try{localStorage.setItem('theme',d?'dark':'light')}catch(e){}ic()};
+document.body.appendChild(b);})();</script>
 </body>
 </html>
