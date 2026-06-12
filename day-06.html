@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 6 — Sessions, CI/CD Integration &amp; Batch Processing</title>
+<style>
+:root{
+  --bg:#f7f5f2;--surface:#ffffff;--ink:#1f2430;--muted:#6b7280;
+  --accent:#c15f3c;--accent-soft:#f6e3da;--ok:#2e7d52;--warn:#b45309;
+  --danger:#b3403a;--code-bg:#23272e;--border:#e5e0d8;
+}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:18px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:.88rem}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.93rem}
+th{background:var(--accent-soft);text-align:left}
+th,td{border:1px solid var(--border);padding:8px 12px;vertical-align:top}
+.callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+.callout.tip{border-color:var(--ok);background:#edf6f0}
+.callout.trap{border-color:var(--danger);background:#faeeed}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:600;margin-right:6px}
+details.flash{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin:10px 0}
+details.flash summary{cursor:pointer;font-weight:600}
+details.flash div{margin-top:10px;color:var(--ink)}
+
+/* Header */
+header{background:#23272e;color:#fff;padding:20px 0}
+header .wrap-h{max-width:880px;margin:0 auto;padding:0 20px}
+header .brand{font-size:.85rem;color:#9ca3af;margin-bottom:4px}
+header h1{margin:0 0 10px;font-size:1.35rem;font-weight:700}
+header h1 span{color:var(--accent)}
+.time-badge{display:inline-block;background:#374151;border-radius:999px;padding:3px 14px;font-size:.8rem;margin-right:8px}
+.domain-tag{display:inline-block;background:#374151;border:1px solid #4b5563;border-radius:999px;padding:3px 12px;font-size:.78rem;margin-right:6px}
+
+/* Progress strip */
+.progress-strip{display:flex;gap:4px;margin:16px 0}
+.prog-seg{flex:1;height:8px;border-radius:4px;background:var(--border)}
+.prog-seg.done{background:var(--accent)}
+.prog-seg.current{background:var(--accent);opacity:.6}
+
+/* Objectives */
+.objectives ul{margin:10px 0;padding-left:20px}
+.objectives li{margin:6px 0}
+
+/* Section headings */
+h2{font-size:1.15rem;margin:28px 0 8px;color:var(--ink);border-bottom:2px solid var(--accent-soft);padding-bottom:4px}
+h3{font-size:1rem;margin:16px 0 6px;color:var(--ink)}
+
+/* Decision matrix */
+.matrix th{background:var(--accent-soft)}
+.matrix td.yes{color:var(--ok);font-weight:700}
+.matrix td.no{color:var(--danger);font-weight:700}
+
+/* Fork diagram */
+.fork-diagram{margin:16px 0;font-size:.88rem}
+
+/* Key facts box */
+.facts{background:var(--accent-soft);border:1px solid #e9c8b8;border-radius:10px;padding:14px 20px;margin:18px 0}
+.facts h3{margin-top:0;color:var(--accent)}
+.facts ul{margin:6px 0;padding-left:18px}
+.facts li{margin:5px 0}
+
+/* Quiz */
+.quiz-section h2{margin-top:32px}
+fieldset.q{border:2px solid var(--border);border-radius:10px;padding:14px 16px;margin:14px 0;background:var(--surface)}
+fieldset.q legend{font-weight:700;padding:0 6px;font-size:.95rem}
+fieldset.q label{display:block;margin:6px 0;cursor:pointer}
+.expl{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:#f0f4ff;font-size:.9rem;border-left:4px solid #6b7280}
+fieldset.q.correct{border-color:var(--ok)}
+fieldset.q.wrong{border-color:var(--danger)}
+#score-box{margin-top:18px;padding:14px 20px;border-radius:10px;font-weight:700;font-size:1.1rem;background:var(--surface);border:2px solid var(--border)}
+#check-btn{margin-top:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:1rem;cursor:pointer;font-weight:600}
+#check-btn:hover{opacity:.9}
+
+/* Footer nav */
+footer{border-top:1px solid var(--border);padding:20px 0;margin-top:40px}
+footer .wrap-f{max-width:880px;margin:0 auto;padding:0 20px;display:flex;justify-content:space-between;align-items:center;font-size:.9rem}
+footer a{color:var(--accent);text-decoration:none;font-weight:600}
+footer a:hover{text-decoration:underline}
+footer .day-count{color:var(--muted)}
+
+/* SVG diagram */
+.diagram-wrap{overflow-x:auto;margin:14px 0}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="wrap-h">
+    <div class="brand">Claude Certified Architect – Foundations</div>
+    <h1><span>Day 6</span> of 10 — Sessions, CI/CD Integration &amp; Batch Processing</h1>
+    <span class="time-badge">⏱ ~2.5 h</span>
+    <span class="domain-tag">Domain 3 · 20%</span>
+    <span class="domain-tag">Domain 4 · 20%</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- PROGRESS STRIP -->
+  <div class="progress-strip" aria-label="Study progress: day 6 of 10">
+    <div class="prog-seg done" title="Day 1"></div>
+    <div class="prog-seg done" title="Day 2"></div>
+    <div class="prog-seg done" title="Day 3"></div>
+    <div class="prog-seg done" title="Day 4"></div>
+    <div class="prog-seg done" title="Day 5"></div>
+    <div class="prog-seg current" title="Day 6 (today)"></div>
+    <div class="prog-seg" title="Day 7"></div>
+    <div class="prog-seg" title="Day 8"></div>
+    <div class="prog-seg" title="Day 9"></div>
+    <div class="prog-seg" title="Day 10"></div>
+  </div>
+
+  <!-- LEARNING OBJECTIVES -->
+  <div class="card objectives">
+    <h2 style="margin-top:0">Learning Objectives</h2>
+    <ul>
+      <li>Explain what <code>/compact</code> and <code>/memory</code> do and identify the risk each carries on the exam.</li>
+      <li>Decide when to <strong>resume</strong> a session vs. start a <strong>fresh</strong> session seeded with a summary.</li>
+      <li>Diagnose why a CI/CD pipeline hangs and select the correct flag (<code>-p</code>) over classic distractors.</li>
+      <li>Justify using <code>--output-format json --json-schema</code> for enforced machine-parseable review output.</li>
+      <li>Explain the self-review bias problem and prescribe the independent-instance solution.</li>
+      <li>Apply the Message Batches API decision table — batch vs. synchronous — across given workloads.</li>
+      <li>Calculate the latest safe batch submission window given a deadline and the 24-hour processing cap.</li>
+    </ul>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       SECTION 1 — CONTEXT COMMANDS
+  ════════════════════════════════════════════════ -->
+  <div class="card">
+    <h2>1. Context Commands: <code>/compact</code> and <code>/memory</code></h2>
+
+    <h3>/compact — free the context window</h3>
+    <p>When a long investigation session fills the context window with verbose tool output, <code>/compact</code> summarizes the prior conversation in place and discards raw history. The model continues with a condensed picture of what happened.</p>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP</strong> — After <code>/compact</code>, <em>exact numbers, timestamps, dates, and granular specifics</em> can be lost in the summarization. If a question asks what you risk losing when compacting, the answer is precise numeric or date-based facts — not the general direction of the work.
+    </div>
+
+    <h3>/memory — persist across sessions</h3>
+    <p><code>/memory</code> opens <code>CLAUDE.md</code> for editing directly. Whatever you save there (project conventions, preferences, current work context) is <em>loaded automatically at every startup</em> — this is the mechanism that makes preferences persist across sessions.</p>
+
+    <div class="callout tip">
+      <strong>EXAM TIP</strong> — When a user reports inconsistent behavior ("Claude keeps forgetting my preferences") or wonders which files are loaded, the diagnostic tool is <code>/memory</code> — it shows the live memory file and lets you edit it. Guide Ch. 5.8.
+    </div>
+
+    <table>
+      <tr><th>Command</th><th>Primary use</th><th>Risk / gotcha</th></tr>
+      <tr><td><code>/compact</code></td><td>Compress history to free context window</td><td>Loses exact numbers, dates, specifics in summarization</td></tr>
+      <tr><td><code>/memory</code></td><td>Edit <code>CLAUDE.md</code>; verify which memory files load</td><td>Edits are immediate but only active from next startup if the file wasn't loaded yet</td></tr>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       SECTION 2 — SESSIONS
+  ════════════════════════════════════════════════ -->
+  <div class="card">
+    <h2>2. Session Management: Resume, Fork, and Fresh Start</h2>
+
+    <h3>--resume &lt;name&gt; — continuing a named session</h3>
+    <pre>claude --resume investigation-auth-bug</pre>
+    <p>Picks up the prior conversation exactly where it left off — all saved context is available. Best when the prior context is still valid and no files changed.</p>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP</strong> — If files changed since the session was saved, tool results embedded in that context are <strong>stale</strong>. Resuming silently carries wrong data. The fix: inform the agent of the specific files that changed so it re-analyzes them before relying on old results.
+    </div>
+
+    <h3>fork_session — independent branches from a shared baseline</h3>
+    <p>After a shared investigation (e.g., codebase analysis), <code>fork_session</code> creates two independent conversation branches. Each inherits context up to the fork point, then evolves independently. Classic use case: comparing architectural approaches.</p>
+
+    <!-- Fork diagram -->
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 520 160" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:520px;font-family:inherit">
+        <!-- trunk -->
+        <rect x="170" y="10" width="180" height="40" rx="8" fill="#f6e3da" stroke="#c15f3c" stroke-width="1.5"/>
+        <text x="260" y="35" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2430">Codebase Investigation</text>
+        <!-- vertical line down -->
+        <line x1="260" y1="50" x2="260" y2="80" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <!-- fork label -->
+        <text x="262" y="75" font-size="11" fill="#6b7280" font-style="italic">fork_session</text>
+        <!-- left branch -->
+        <line x1="260" y1="80" x2="110" y2="100" stroke="#6b7280" stroke-width="1.5"/>
+        <!-- right branch -->
+        <line x1="260" y1="80" x2="410" y2="100" stroke="#6b7280" stroke-width="1.5"/>
+        <!-- left box -->
+        <rect x="30" y="100" width="160" height="46" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+        <text x="110" y="121" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2430">Branch A</text>
+        <text x="110" y="137" text-anchor="middle" font-size="11" fill="#2e7d52">Redux (global store)</text>
+        <!-- right box -->
+        <rect x="330" y="100" width="160" height="46" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+        <text x="410" y="121" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2430">Branch B</text>
+        <text x="410" y="137" text-anchor="middle" font-size="11" fill="#2e7d52">Context API (local)</text>
+      </svg>
+    </div>
+
+    <h3>When to start a FRESH session instead</h3>
+    <p>Resuming with stale tool data is worse than starting fresh. The recommended pattern: open a new session and seed it with a structured natural-language summary of prior findings. This is <em>more reliable</em> than resuming because the model reasons from clean, known-good context.</p>
+
+    <table class="matrix">
+      <tr><th>Situation</th><th>Decision</th><th>Why</th></tr>
+      <tr>
+        <td>Prior context still valid, no file changes</td>
+        <td class="yes">Resume</td>
+        <td>Full investigation context is immediately available</td>
+      </tr>
+      <tr>
+        <td>Files changed since last session</td>
+        <td class="no">Fresh + summary seed</td>
+        <td>Stale tool results mislead the agent; a summary seeds clean context</td>
+      </tr>
+      <tr>
+        <td>Long time gap; context likely degraded</td>
+        <td class="no">Fresh + summary seed</td>
+        <td>Stale data risks compounding earlier wrong assumptions</td>
+      </tr>
+      <tr>
+        <td>Compare two approaches from same analysis</td>
+        <td class="yes">fork_session</td>
+        <td>Both forks inherit the shared baseline; results are directly comparable</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       SECTION 3 — CI/CD CLI
+  ════════════════════════════════════════════════ -->
+  <div class="card">
+    <h2>3. Claude Code CLI for CI/CD Pipelines</h2>
+
+    <h3>The <code>-p</code> / <code>--print</code> flag — the only right answer for pipeline hangs</h3>
+    <p>In a CI runner there is no terminal to wait on. Without a flag, Claude Code expects interactive input and <em>hangs</em>. The fix is <code>-p</code>, which runs non-interactively: processes the prompt, prints to stdout, and exits.</p>
+
+    <pre>claude -p "Analyze this pull request for security issues"</pre>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP</strong> — The exam will offer <code>--batch</code> and <code>CLAUDE_HEADLESS</code> as distractors. <strong>Neither exists.</strong> The only correct flag for non-interactive pipeline execution is <code>-p</code> (alias <code>--print</code>). Guide Ch. 5.9 / Domain 3.6.
+    </div>
+
+    <h3>Structured output: <code>--output-format json</code> + <code>--json-schema</code></h3>
+    <p>For machine-parseable CI findings — for example, posting inline PR comments via the GitHub API — enforce structure at the CLI level:</p>
+
+    <pre>claude -p "Review this PR" \
+  --output-format json \
+  --json-schema '{"type":"object","properties":{"findings":{"type":"array"}}}'</pre>
+
+    <p>Why this beats alternatives:</p>
+    <table>
+      <tr><th>Approach</th><th>Reliability</th><th>Problem</th></tr>
+      <tr><td><code>--output-format json --json-schema</code></td><td style="color:var(--ok);font-weight:700">Enforced at CLI level</td><td>None — schema is validated before output is accepted</td></tr>
+      <tr><td>CLAUDE.md format instructions</td><td style="color:var(--warn);font-weight:700">Probabilistic</td><td>Model can deviate; not schema-validated</td></tr>
+      <tr><td>Parseable-template prompt</td><td style="color:var(--warn);font-weight:700">Probabilistic</td><td>Output format depends on prompt compliance, not enforcement</td></tr>
+    </table>
+
+    <div class="callout tip">
+      <strong>EXAM TIP</strong> — The question pattern: "Which mechanism <em>enforces</em> structured output in a CI pipeline?" → <code>--output-format json --json-schema</code>. CLAUDE.md instructions and prompt templates are wrong because they are probabilistic, not deterministic. Guide Ch. 5.9, Domain 3.6.
+    </div>
+
+    <h3>CLAUDE.md role in CI</h3>
+    <p>When Claude Code is invoked by a CI runner, it loads <code>CLAUDE.md</code> automatically. This is how you supply project context to CI runs: testing standards, available fixtures, review criteria, and code conventions. No extra flags needed — the file is always loaded.</p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       SECTION 4 — REVIEW QUALITY IN CI
+  ════════════════════════════════════════════════ -->
+  <div class="card">
+    <h2>4. Review Quality in CI: Independent Instances &amp; Re-review</h2>
+
+    <h3>The self-review bias problem</h3>
+    <p>When the session that <em>generated</em> code is asked to <em>review</em> it, the model still holds its original reasoning. It is statistically less likely to challenge its own decisions or surface subtle issues. This is not a prompt problem — it is a fundamental consequence of shared context.</p>
+
+    <div class="callout tip">
+      <strong>EXAM TIP</strong> — Root cause: <em>retained reasoning context</em> biases the review. The fix is architectural (a second independent instance), not a better prompt. Guide Ch. 5.9 / Domain 4.6.
+    </div>
+
+    <h3>Solution: a second independent CI instance ("fresh eyes")</h3>
+    <p>Run a separate Claude Code invocation — with no access to the generation session — as the reviewer. Because it has no prior context about why choices were made, it evaluates only the artifact itself.</p>
+
+    <h3>Re-reviewing after new commits</h3>
+    <p>If commits land after an initial review, simply re-running the review will re-report all the original findings. The correct pattern:</p>
+    <ol>
+      <li>Include the <strong>prior findings</strong> in the new review context.</li>
+      <li>Instruct: <em>"Report only new issues or issues that remain unresolved."</em></li>
+    </ol>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP</strong> — "Post-process the output and filter duplicates programmatically" — this works but is the <em>wrong root-cause fix</em>. The correct fix is to give the model the prior findings so it can reason about what changed. Post-processing is a workaround, not a solution.
+    </div>
+
+    <h3>Avoiding duplicate test suggestions</h3>
+    <p>When using Claude to generate new tests, include existing test files in context. Without them, the model cannot know what tests already exist and will suggest duplicates. Root cause: Claude cannot avoid duplicating what it cannot see.</p>
+
+    <table>
+      <tr><th>Problem</th><th>Root cause</th><th>Fix</th></tr>
+      <tr><td>Biased code review</td><td>Same session retains generation reasoning</td><td>Second independent instance (no generation context)</td></tr>
+      <tr><td>Duplicate review comments</td><td>Re-run has no memory of prior findings</td><td>Include prior findings + "report only new/unresolved"</td></tr>
+      <tr><td>Duplicate test suggestions</td><td>Model can't see existing tests</td><td>Include existing test files in context</td></tr>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       SECTION 5 — ITERATIVE REFINEMENT
+  ════════════════════════════════════════════════ -->
+  <div class="card">
+    <h2>5. Iterative Refinement Toolkit</h2>
+
+    <h3>When prose interpretation diverges: use examples</h3>
+    <p>If a model keeps producing output that misses intent, the fastest fix is 2–3 concrete <em>input → output</em> examples. Examples are unambiguous; prose descriptions allow interpretation drift. Guide Domain 3.5.</p>
+
+    <h3>Test-driven iteration</h3>
+    <p>Write tests first, share the failures with the model, and iterate against those failures. This grounds refinement in observable behavior rather than subjective judgment.</p>
+
+    <h3>The interview pattern</h3>
+    <p>For unfamiliar domains or when requirements have non-obvious implications, ask Claude to <em>interview you</em>: it asks clarifying questions before generating output. This surfaces design aspects (cache invalidation, failure modes, edge cases) that a straightforward prompt would silently skip.</p>
+
+    <h3>Bundling vs. sequencing fixes</h3>
+    <table>
+      <tr><th>Fix type</th><th>How to submit</th><th>Why</th></tr>
+      <tr><td>Issues are <strong>interdependent</strong> (fixing A affects B)</td><td>All in ONE message</td><td>Model can plan a coherent solution across related changes</td></tr>
+      <tr><td>Issues are <strong>independent</strong> (unrelated files or concerns)</td><td>Sequentially, one at a time</td><td>Smaller scope → less error surface; easier to verify each fix</td></tr>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       SECTION 6 — MESSAGE BATCHES API
+  ════════════════════════════════════════════════ -->
+  <div class="card">
+    <h2>6. Message Batches API</h2>
+
+    <h3>High-yield numbers — memorize these</h3>
+    <table>
+      <tr><th>Attribute</th><th>Value</th></tr>
+      <tr><td>Cost savings vs. synchronous</td><td><strong>50%</strong></td></tr>
+      <tr><td>Maximum processing window</td><td><strong>Up to 24 hours</strong></td></tr>
+      <tr><td>Latency SLA</td><td><strong>None</strong> — no guarantee on when within 24 h</td></tr>
+      <tr><td>Multi-turn tool calling</td><td><strong>Not supported</strong> — one request = one response</td></tr>
+      <tr><td>Request-response correlation</td><td><code>custom_id</code> field</td></tr>
+      <tr><td>Failure recovery</td><td>Re-submit only failed items by <code>custom_id</code></td></tr>
+    </table>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP</strong> — "Use Batch API for a workflow that calls tools mid-request and waits for results." This is <strong>impossible</strong> — Batch API does not support multi-turn tool calling. The fundamental incompatibility: batch requests are fire-and-forget; tool calling requires iterative back-and-forth. Use synchronous API for any tool-calling workflow.
+    </div>
+
+    <h3>Batch vs. synchronous decision table</h3>
+    <table class="matrix">
+      <tr><th>Workload</th><th>API</th><th>Deciding factor</th></tr>
+      <tr><td>Pre-merge PR check (developer waiting)</td><td class="no">Synchronous</td><td>24-hour wait is unacceptable; blocking check</td></tr>
+      <tr><td>Interactive code review session</td><td class="no">Synchronous</td><td>Immediate response required</td></tr>
+      <tr><td>Overnight tech-debt report</td><td class="yes">Batch</td><td>Result needed by morning; 50% savings</td></tr>
+      <tr><td>Weekly security audit</td><td class="yes">Batch</td><td>Not urgent; significant savings</td></tr>
+      <tr><td>Nightly test generation run</td><td class="yes">Batch</td><td>Non-blocking; bulk savings outweigh any lag</td></tr>
+      <tr><td>Processing 10,000 documents</td><td class="yes">Batch</td><td>Bulk processing; savings are substantial</td></tr>
+    </table>
+
+    <h3>SLA window math — worked example</h3>
+    <p><strong>Problem:</strong> You need results in <strong>30 hours</strong>. Batch API can take up to <strong>24 hours</strong>. What is your submission deadline?</p>
+    <pre>Submission window = Deadline − Max processing time
+                   = 30 h − 24 h
+                   = 6 hours
+
+→ You must submit the batch no later than 6 hours from now.
+  For repeated runs, use 4-hour submission windows to stay inside the 6-hour buffer.</pre>
+
+    <div class="callout tip">
+      <strong>EXAM TIP</strong> — The math pattern is always: <em>deadline − 24 h = latest safe submission</em>. If the result gives ≤0 h, batch is not viable for that deadline. Guide Ch. 7.5 / Domain 4.5.
+    </div>
+
+    <h3>custom_id — more than just correlation</h3>
+    <p>The <code>custom_id</code> field in each batch request links the response back to the originating document. Its key operational use: when a batch of 100 documents has 5 failures, identify them by <code>custom_id</code>, modify the strategy (e.g., chunk large documents), and <strong>re-submit only those 5</strong> — the 95 successes are not re-processed.</p>
+
+    <h3>Prompt refinement before large runs</h3>
+    <p>Before submitting a batch of thousands, run the prompt against a <em>sample</em> (5–10 items). This catches prompt quality issues cheaply before committing 50% of the budget to a flawed run.</p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       KEY FACTS BOX
+  ════════════════════════════════════════════════ -->
+  <div class="facts">
+    <h3>Key Facts — Memorize These</h3>
+    <ul>
+      <li><code>/compact</code> — compresses context history; RISK: loses exact numbers, dates, specifics.</li>
+      <li><code>/memory</code> — opens <code>CLAUDE.md</code> for editing; persists across sessions; diagnoses inconsistent behavior.</li>
+      <li><strong>Pipeline hangs</strong> → fix is <code>-p</code> / <code>--print</code>. Distractors: <code>--batch</code>, <code>CLAUDE_HEADLESS</code> — neither exists.</li>
+      <li>Enforced structured CI output: <code>--output-format json --json-schema</code> (CLI-level enforcement &gt; prompt instructions).</li>
+      <li><code>CLAUDE.md</code> is loaded automatically in CI runs — use it for project context (testing standards, fixtures, review criteria).</li>
+      <li>Self-review bias: same session = retained reasoning = biased review. Fix: second independent instance.</li>
+      <li>Re-review after commits: include prior findings + instruct "report only new or unresolved".</li>
+      <li>Duplicate test suggestions: root cause = existing tests not in context. Fix: include them.</li>
+      <li>Batch API: <strong>50% savings</strong>, up to <strong>24 h</strong>, <strong>NO latency SLA</strong>, <strong>NO multi-turn tool calling</strong>.</li>
+      <li>Batch SLA math: latest submission = deadline − 24 h.</li>
+      <li><code>custom_id</code>: correlates requests/responses; enables re-submitting only failed items.</li>
+      <li>Session resume risk: stale tool results if files changed → fresh session + structured summary seed.</li>
+      <li><code>fork_session</code>: both branches inherit shared analysis baseline; diverge independently from the fork point.</li>
+      <li>Iterative refinement: 2–3 concrete examples beat prose when interpretation diverges; test-driven iteration grounds feedback in observable failures.</li>
+    </ul>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       FLASHCARDS
+  ════════════════════════════════════════════════ -->
+  <div class="card">
+    <h2>Flashcards</h2>
+
+    <details class="flash">
+      <summary>What does <code>/compact</code> do and what is its primary risk?</summary>
+      <div>It summarizes prior conversation history to free up the context window. Risk: exact numbers, dates, and specific details can be lost during summarization — the model retains a general picture but may have vague or wrong specifics.</div>
+    </details>
+
+    <details class="flash">
+      <summary>What does <code>/memory</code> open, and why would you use it to debug inconsistent behavior?</summary>
+      <div>It opens <code>CLAUDE.md</code> for editing. When behavior is inconsistent, <code>/memory</code> reveals exactly which memory files are being loaded — you can verify whether the correct rules are present and active.</div>
+    </details>
+
+    <details class="flash">
+      <summary>What is the ONLY correct flag to prevent Claude Code from hanging in a CI/CD pipeline?</summary>
+      <div><code>-p</code> (or <code>--print</code>). It runs non-interactively, prints output to stdout, and exits. <code>--batch</code> and <code>CLAUDE_HEADLESS</code> do not exist — they are exam distractors.</div>
+    </details>
+
+    <details class="flash">
+      <summary>Why is <code>--output-format json --json-schema</code> superior to CLAUDE.md format instructions in CI?</summary>
+      <div>It enforces the schema at the CLI level — the output is validated before being accepted. CLAUDE.md instructions and prompt templates are probabilistic: the model can deviate. CLI enforcement is deterministic.</div>
+    </details>
+
+    <details class="flash">
+      <summary>What is the root cause of self-review bias, and what is the architectural fix?</summary>
+      <div>Root cause: the session that generated the code retains its reasoning context, making it statistically unlikely to challenge its own decisions. Fix: use a <em>second independent Claude instance</em> with no access to the generation session — it evaluates only the artifact, not the rationale that produced it.</div>
+    </details>
+
+    <details class="flash">
+      <summary>How do you prevent duplicate review comments when re-reviewing after new commits?</summary>
+      <div>Include the prior review findings in context and instruct the model to "report only new issues or issues that remain unresolved." Post-processing filters are a workaround, not a root-cause fix.</div>
+    </details>
+
+    <details class="flash">
+      <summary>Why does Claude suggest duplicate tests, and how do you prevent it?</summary>
+      <div>Root cause: Claude cannot avoid suggesting tests that already exist if it cannot see them. Fix: include the existing test files in the context of the test-generation request.</div>
+    </details>
+
+    <details class="flash">
+      <summary>What are the four defining attributes of the Message Batches API?</summary>
+      <div>1. 50% cost savings vs. synchronous. 2. Up to 24-hour processing window. 3. No latency SLA. 4. No multi-turn tool calling (one request = one response).</div>
+    </details>
+
+    <details class="flash">
+      <summary>Why can't the Batch API support iterative tool-calling workflows?</summary>
+      <div>Fundamental incompatibility: batch requests are fire-and-forget with a single response. Iterative tool calling requires the model to send a tool call, receive a result, and continue reasoning — that back-and-forth is impossible in a single-request model.</div>
+    </details>
+
+    <details class="flash">
+      <summary>Batch SLA math: you need results in 18 hours. Batch API takes up to 24 hours. Can you use batch?</summary>
+      <div>No. Submission window = 18 − 24 = −6 hours. The window is negative — batch cannot meet an 18-hour deadline. Use the synchronous API.</div>
+    </details>
+
+    <details class="flash">
+      <summary>What is the operational purpose of <code>custom_id</code> beyond correlation?</summary>
+      <div>It enables targeted re-submission: after a batch run with partial failures, identify only the failed items by their <code>custom_id</code> and re-submit those alone — successful items are not re-processed, saving cost and time.</div>
+    </details>
+
+    <details class="flash">
+      <summary>When should you resume a session vs. start a fresh session seeded with a summary?</summary>
+      <div>Resume when prior context is still valid and no files changed. Start fresh when files have changed (stale tool results) or significant time has passed. A structured natural-language summary seed is more reliable than resuming with stale embedded data.</div>
+    </details>
+
+    <details class="flash">
+      <summary>What is <code>fork_session</code> best suited for?</summary>
+      <div>Comparing independent approaches from a shared analysis baseline — e.g., two architectural options (Redux vs. Context API). Both forks inherit context up to the fork point, then diverge independently, making their results directly comparable.</div>
+    </details>
+
+    <details class="flash">
+      <summary>When should you bundle multiple fixes into one message vs. send them sequentially?</summary>
+      <div>Bundle in one message when issues are interdependent (fixing one affects another — the model needs to plan coherently across them). Send sequentially when issues are independent — smaller scope reduces error surface and makes each fix easier to verify.</div>
+    </details>
+
+    <details class="flash">
+      <summary>When does the interview pattern add the most value in iterative refinement?</summary>
+      <div>In unfamiliar domains or when requirements have non-obvious implications (cache invalidation, failure modes, edge cases). The model asks clarifying questions first, surfacing design aspects a straightforward prompt would silently skip.</div>
+    </details>
+
+    <details class="flash">
+      <summary>What should you do before submitting a large-scale batch job?</summary>
+      <div>Run the prompt against a small sample (5–10 items) first. This catches quality or formatting issues cheaply before committing to a full run at 50% of the normal cost per request.</div>
+    </details>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       SELF-QUIZ
+  ════════════════════════════════════════════════ -->
+  <div class="card quiz-section">
+    <h2>Self-Quiz — 10 Questions</h2>
+
+    <!-- Q1 -->
+    <fieldset class="q" data-answer="b">
+      <legend>1. A CI/CD pipeline invoking Claude Code hangs indefinitely waiting for input. Which flag resolves this?</legend>
+      <label><input type="radio" name="q1" value="a"> A. <code>--batch</code></label>
+      <label><input type="radio" name="q1" value="b"> B. <code>-p</code> / <code>--print</code></label>
+      <label><input type="radio" name="q1" value="c"> C. <code>CLAUDE_HEADLESS=true</code> environment variable</label>
+      <label><input type="radio" name="q1" value="d"> D. <code>--no-interactive</code></label>
+      <div class="expl"><strong>B is correct.</strong> <code>-p</code> (alias <code>--print</code>) runs Claude Code non-interactively: processes the prompt, prints to stdout, exits. <strong>A:</strong> <code>--batch</code> does not exist. <strong>C:</strong> <code>CLAUDE_HEADLESS</code> does not exist. <strong>D:</strong> <code>--no-interactive</code> does not exist. All three are classic exam distractors. (Guide Ch. 5.9)</div>
+    </fieldset>
+
+    <!-- Q2 -->
+    <fieldset class="q" data-answer="c">
+      <legend>2. A CI pipeline must post inline PR comments via the GitHub API from Claude Code findings. Which approach enforces output structure most reliably?</legend>
+      <label><input type="radio" name="q2" value="a"> A. Add format instructions to CLAUDE.md</label>
+      <label><input type="radio" name="q2" value="b"> B. Include a parseable template in the prompt</label>
+      <label><input type="radio" name="q2" value="c"> C. Use <code>--output-format json --json-schema</code> at the CLI level</label>
+      <label><input type="radio" name="q2" value="d"> D. Post-process stdout with a regex parser</label>
+      <div class="expl"><strong>C is correct.</strong> CLI-level schema validation is enforced — the output cannot be accepted unless it matches the schema. <strong>A &amp; B:</strong> Probabilistic — the model can deviate from prose instructions. <strong>D:</strong> A workaround that fails whenever the model produces unexpected output. Root cause &gt; workaround. (Guide Ch. 5.9, Domain 3.6)</div>
+    </fieldset>
+
+    <!-- Q3 -->
+    <fieldset class="q" data-answer="d">
+      <legend>3. Code review in a CI pipeline consistently misses subtle logic bugs introduced by recent commits. The review runs in the same Claude session that generated the code. What is the correct architectural fix?</legend>
+      <label><input type="radio" name="q2" value="a"> A. Add "be critical of your own output" to the review prompt</label>
+      <label><input type="radio" name="q3" value="b"> B. Run the review twice and merge results</label>
+      <label><input type="radio" name="q3" value="c"> C. Increase max_tokens to give the model more room</label>
+      <label><input type="radio" name="q3" value="d"> D. Use a second independent Claude instance with no access to the generation session</label>
+      <div class="expl"><strong>D is correct.</strong> Root cause: the same session retains its reasoning context and is biased against challenging its own decisions. The fix is architectural — an independent instance evaluates only the artifact. <strong>A:</strong> Probabilistic prompt instruction; doesn't address retained reasoning context. <strong>B:</strong> Two biased instances still share the same blind spots. <strong>C:</strong> Token budget is unrelated to review bias. (Guide Ch. 5.9, Domain 4.6)</div>
+    </fieldset>
+
+    <!-- Q4 -->
+    <fieldset class="q" data-answer="a">
+      <legend>4. After fixing five issues from an initial PR review, new commits land. The re-review report duplicates all original findings plus the new ones. What is the most effective fix?</legend>
+      <label><input type="radio" name="q4" value="a"> A. Include prior findings in context and instruct "report only new or unresolved issues"</label>
+      <label><input type="radio" name="q4" value="b"> B. Post-process the output and filter duplicates programmatically</label>
+      <label><input type="radio" name="q4" value="c"> C. Clear the session and re-run without any context</label>
+      <label><input type="radio" name="q4" value="d"> D. Lower the temperature to reduce repetition</label>
+      <div class="expl"><strong>A is correct.</strong> Giving the model the prior findings lets it reason about what is new vs. already addressed — root-cause fix. <strong>B:</strong> A workaround; fragile against varied output formats. <strong>C:</strong> Loses context; the model can't distinguish new from old if it doesn't know what was old. <strong>D:</strong> Temperature controls randomness, not duplicate logic. (Guide Ch. 5.9, Domain 3.6)</div>
+    </fieldset>
+
+    <!-- Q5 -->
+    <fieldset class="q" data-answer="b">
+      <legend>5. When generating new tests, Claude repeatedly suggests tests that already exist in the project. What is the root cause and correct fix?</legend>
+      <label><input type="radio" name="q5" value="a"> A. Root cause: model is hallucinating; fix: add "do not repeat existing tests" to the prompt</label>
+      <label><input type="radio" name="q5" value="b"> B. Root cause: existing test files are not in context; fix: include them in the generation request</label>
+      <label><input type="radio" name="q5" value="c"> C. Root cause: test generation model is weaker; fix: switch to a larger model</label>
+      <label><input type="radio" name="q5" value="d"> D. Root cause: session is too long; fix: use /compact before generating tests</label>
+      <div class="expl"><strong>B is correct.</strong> The model cannot avoid suggesting tests it cannot see. The fix addresses the root cause: make existing tests visible. <strong>A:</strong> A probabilistic prompt instruction; doesn't solve the visibility problem. <strong>C:</strong> Model size is not the limiting factor. <strong>D:</strong> /compact reduces context — it makes the visibility problem worse, not better. (Guide Domain 3.6)</div>
+    </fieldset>
+
+    <!-- Q6 -->
+    <fieldset class="q" data-answer="c">
+      <legend>6. A team needs to run a weekly security audit across 2,000 code files. Results are needed before the next business day. Which API approach is most cost-effective?</legend>
+      <label><input type="radio" name="q6" value="a"> A. Synchronous API — results are needed within a day</label>
+      <label><input type="radio" name="q6" value="b"> B. Batch API — but only if multi-turn tool calls are required</label>
+      <label><input type="radio" name="q6" value="c"> C. Batch API — 50% savings, non-blocking, overnight window</label>
+      <label><input type="radio" name="q6" value="d"> D. Batch API is not suitable because 2,000 items exceeds limits</label>
+      <div class="expl"><strong>C is correct.</strong> Weekly audits are non-blocking and can run overnight — exactly the Batch API sweet spot. 50% cost savings make it the most cost-effective option. <strong>A:</strong> Synchronous costs 2× more and is overkill for a non-blocking workload. <strong>B:</strong> Batch API does NOT support multi-turn tool calls — the qualifier is wrong. <strong>D:</strong> No item-count limit of 2,000 is stated in the API; the guide specifies 10,000-document examples. (Guide Ch. 7.2, Domain 4.5)</div>
+    </fieldset>
+
+    <!-- Q7 -->
+    <fieldset class="q" data-answer="d">
+      <legend>7. You need batch results within 20 hours. The Batch API processing window is up to 24 hours. What should you do?</legend>
+      <label><input type="radio" name="q7" value="a"> A. Submit the batch and expect results within 20 hours since most batches finish faster</label>
+      <label><input type="radio" name="q7" value="b"> B. Use a <code>priority</code> flag in the batch request to guarantee faster delivery</label>
+      <label><input type="radio" name="q7" value="c"> C. Submit the batch immediately — a 4-hour buffer is sufficient</label>
+      <label><input type="radio" name="q7" value="d"> D. Use the synchronous API — the batch window exceeds the deadline</label>
+      <div class="expl"><strong>D is correct.</strong> Submission window = 20 − 24 = −4 h. The window is negative: even submitting instantly cannot guarantee delivery within 20 hours. <strong>A:</strong> There is NO latency SLA — "most batches finish faster" is not a guarantee you can plan around. <strong>B:</strong> No priority flag exists in the Batch API. <strong>C:</strong> A 4-hour buffer only works when the deadline ≥ 28 hours (24 h processing + 4 h margin). (Guide Ch. 7.5, Domain 4.5)</div>
+    </fieldset>
+
+    <!-- Q8 -->
+    <fieldset class="q" data-answer="b">
+      <legend>8. A workflow needs Claude to call a tool, receive the result, and continue reasoning before producing a final response. Which API supports this?</legend>
+      <label><input type="radio" name="q8" value="a"> A. Message Batches API — use <code>custom_id</code> to chain tool calls across requests</label>
+      <label><input type="radio" name="q8" value="b"> B. Synchronous API — Batch API does not support multi-turn tool calling</label>
+      <label><input type="radio" name="q8" value="c"> C. Message Batches API with <code>tool_use</code> enabled in the request body</label>
+      <label><input type="radio" name="q8" value="d"> D. Either API — tool calling works the same in both</label>
+      <div class="expl"><strong>B is correct.</strong> Batch API is fundamentally incompatible with iterative tool calling — one request, one response, no back-and-forth. <strong>A:</strong> <code>custom_id</code> is for correlation, not chaining tool calls across requests. <strong>C:</strong> Including <code>tool_use</code> in the body does not change the single-response constraint. <strong>D:</strong> False — they are fundamentally different. (Guide Ch. 7.1, Domain 4.5)</div>
+    </fieldset>
+
+    <!-- Q9 -->
+    <fieldset class="q" data-answer="c">
+      <legend>9. After a long codebase investigation, a developer uses <code>fork_session</code> to evaluate two state-management approaches. What advantage does this provide over two separate fresh sessions?</legend>
+      <label><input type="radio" name="q9" value="a"> A. Each fork uses 50% less tokens because they share a model instance</label>
+      <label><input type="radio" name="q9" value="b"> B. The forks can merge their findings automatically at the end</label>
+      <label><input type="radio" name="q9" value="c"> C. Both forks inherit the shared investigation baseline, making their trade-off analyses directly comparable</label>
+      <label><input type="radio" name="q9" value="d"> D. The forks run in parallel, reducing wall-clock time by 50%</label>
+      <div class="expl"><strong>C is correct.</strong> Both forks start from identical context — the investigation — so their evaluations of different approaches are measured against the same baseline. <strong>A:</strong> No shared model instance or token-sharing mechanism is described. <strong>B:</strong> Forks do not auto-merge. <strong>D:</strong> Fork_session is a context branching mechanism, not a parallel execution runtime. (Guide Ch. 5.10)</div>
+    </fieldset>
+
+    <!-- Q10 -->
+    <fieldset class="q" data-answer="a">
+      <legend>10. A batch of 500 documents is submitted. 480 succeed. 20 fail with a "context length exceeded" error. What is the most efficient recovery strategy?</legend>
+      <label><input type="radio" name="q10" value="a"> A. Identify the 20 failures by <code>custom_id</code>, split those documents into chunks, and re-submit only those 20</label>
+      <label><input type="radio" name="q10" value="b"> B. Re-submit all 500 documents with a reduced <code>max_tokens</code></label>
+      <label><input type="radio" name="q10" value="c"> C. Re-submit all 500 with a smaller model that has a larger context window</label>
+      <label><input type="radio" name="q10" value="d"> D. Discard the batch and switch to synchronous processing for all 500</label>
+      <div class="expl"><strong>A is correct.</strong> <code>custom_id</code> is designed exactly for this: identify the failures, fix the strategy, re-submit only the failed items. The 480 successes are not re-processed. <strong>B &amp; C:</strong> Re-submitting all 500 wastes the cost of the 480 already-successful items. <strong>D:</strong> Discarding 480 successful results and switching to a more expensive API is the least efficient choice. (Guide Ch. 7.3–7.4, Domain 4.5)</div>
+    </fieldset>
+
+    <button id="check-btn" type="button">Check Answers</button>
+    <div id="score-box" style="display:none"></div>
+  </div>
+
+</div><!-- /.wrap -->
+
+<!-- FOOTER NAV -->
+<footer>
+  <div class="wrap-f">
+    <a href="day-05.html">← Day 5</a>
+    <span class="day-count">Day 6 of 10</span>
+    <a href="day-07.html">Day 7 →</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var btn = document.getElementById('check-btn');
+  var scoreBox = document.getElementById('score-box');
+
+  btn.addEventListener('click', function(){
+    var questions = document.querySelectorAll('fieldset.q');
+    var correct = 0;
+    var total = questions.length;
+
+    questions.forEach(function(fs){
+      var answer = fs.getAttribute('data-answer');
+      var name = fs.querySelector('input[type=radio]').name;
+      var selected = fs.querySelector('input[name="'+name+'"]:checked');
+      var expl = fs.querySelector('.expl');
+
+      fs.classList.remove('correct','wrong');
+
+      if(!selected){
+        fs.classList.add('wrong');
+      } else if(selected.value === answer){
+        fs.classList.add('correct');
+        correct++;
+      } else {
+        fs.classList.add('wrong');
+      }
+
+      if(expl) expl.style.display = 'block';
+    });
+
+    var pct = Math.round(correct/total*100);
+    var verdict = pct >= 80
+      ? '✓ Exam-ready for this topic.'
+      : 'Keep reviewing — focus on the traps you missed.';
+
+    scoreBox.style.display = 'block';
+    scoreBox.style.borderColor = pct >= 80 ? 'var(--ok)' : 'var(--danger)';
+    scoreBox.style.color = pct >= 80 ? 'var(--ok)' : 'var(--danger)';
+    scoreBox.textContent = 'Score: ' + correct + ' / ' + total + ' (' + pct + '%) — ' + verdict;
+
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+  });
+})();
+</script>
+</body>
+</html>

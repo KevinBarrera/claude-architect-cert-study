@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Certified Architect – Foundations · 10-Day Study Plan</title>
+<style>
+:root{
+  --bg:#f7f5f2; --surface:#ffffff; --ink:#1f2430; --muted:#6b7280;
+  --accent:#c15f3c; --accent-soft:#f6e3da; --ok:#2e7d52; --border:#e5e0d8;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+header{background:#23272e;color:#fff;padding:28px 20px}
+header .wrap{padding:0 20px}
+header h1{margin:0 0 4px;font-size:1.5rem}
+header p{margin:0;color:#c9cdd4}
+header strong{color:var(--accent)}
+.card{display:block;background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:16px 20px;margin:14px 0;text-decoration:none;color:var(--ink);transition:box-shadow .15s}
+.card:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.card h2{margin:0 0 4px;font-size:1.05rem}
+.card h2 span{color:var(--accent);margin-right:8px}
+.card p{margin:0;color:var(--muted);font-size:.9rem}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:1px 10px;font-size:.75rem;font-weight:600;margin:6px 6px 0 0}
+.meta{font-size:.85rem;color:var(--muted);margin-top:20px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Claude Certified Architect – Foundations</h1>
+<p><strong>10-Day Study Plan</strong> · Pass score 720/1000 · 5 domains · ~2.5 h per day</p>
+</div></header>
+<div class="wrap">
+
+<a class="card" href="day-01.html"><h2><span>Day 1</span>Exam Blueprint, Claude API Fundamentals &amp; Built-in Tools</h2>
+<p>How the exam works, domain weights, all scenarios, Messages API, stop_reason, statelessness, context window failure modes, Glob/Grep/Read/Write/Edit/Bash.</p>
+<span class="badge">Orientation</span><span class="badge">Domain 2</span></a>
+
+<a class="card" href="day-02.html"><h2><span>Day 2</span>Tool Design &amp; Structured Output</h2>
+<p>Tool descriptions as the primary selection mechanism, tool_choice, JSON schema design, nullable/enum patterns, syntax vs semantic errors.</p>
+<span class="badge">Domain 2</span><span class="badge">Domain 4</span></a>
+
+<a class="card" href="day-03.html"><h2><span>Day 3</span>Agent SDK &amp; Multi-Agent Orchestration</h2>
+<p>Agentic loop, hub-and-spoke, isolated subagent context, parallel Task calls, hooks vs prompts, task decomposition strategies.</p>
+<span class="badge">Domain 1 · 27%</span></a>
+
+<a class="card" href="day-04.html"><h2><span>Day 4</span>MCP Integration &amp; Error Handling</h2>
+<p>Tools/resources/prompts, .mcp.json vs ~/.claude.json, isError, error categories, local recovery vs propagation, coverage annotations.</p>
+<span class="badge">Domain 2</span><span class="badge">Domain 5</span></a>
+
+<a class="card" href="day-05.html"><h2><span>Day 5</span>Claude Code Configuration: CLAUDE.md, Rules &amp; Skills</h2>
+<p>Configuration hierarchy, @path imports, .claude/rules/ glob scoping, skills frontmatter (context: fork, allowed-tools, argument-hint), plan mode vs direct execution.</p>
+<span class="badge">Domain 3</span></a>
+
+<a class="card" href="day-06.html"><h2><span>Day 6</span>Sessions, CI/CD Integration &amp; Batch Processing</h2>
+<p>/compact, --resume, fork_session, -p flag, --output-format json, independent review instances, Message Batches API decision-making.</p>
+<span class="badge">Domain 3</span><span class="badge">Domain 4</span></a>
+
+<a class="card" href="day-07.html"><h2><span>Day 7</span>Prompt Engineering &amp; Extraction Quality</h2>
+<p>Few-shot targeting, explicit criteria, false-positive trust management, validation/retry loops, self-correction, multi-pass review.</p>
+<span class="badge">Domain 4</span></a>
+
+<a class="card" href="day-08.html"><h2><span>Day 8</span>Reliability: Escalation, Context Management &amp; Provenance</h2>
+<p>Escalation triggers (valid vs unreliable), structured handoffs, case-facts blocks, scratchpads, confidence calibration, claim→source mappings.</p>
+<span class="badge">Domain 5</span><span class="badge">Domain 1</span></a>
+
+<a class="card" href="day-09.html"><h2><span>Day 9</span>Mock Exam I — Multi-Agent Research &amp; CI/CD</h2>
+<p>The distractor playbook, 12 official worked examples, 30-question interactive mock exam with explanations.</p>
+<span class="badge">All domains</span><span class="badge">Practice</span></a>
+
+<a class="card" href="day-10.html"><h2><span>Day 10</span>Mock Exam II &amp; Final Review</h2>
+<p>One-page cheat sheet, out-of-scope radar, exam-day strategy, 46-question interactive mock exam with explanations.</p>
+<span class="badge">All domains</span><span class="badge">Exam prep</span></a>
+
+<p class="meta">Sources: <em>guide_en.MD</em> (community study guide) + official Foundations Certification Exam Guide (PDF). Every chapter, domain task statement, worked example, and all 76 practice questions are covered across the 10 days.</p>
+</div>
+</body>
+</html>

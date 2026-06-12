@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 2 — Tool Design &amp; Structured Output | Claude Certified Architect</title>
+<style>
+:root{
+  --bg:#f7f5f2;--surface:#ffffff;--ink:#1f2430;--muted:#6b7280;
+  --accent:#c15f3c;--accent-soft:#f6e3da;--ok:#2e7d52;--warn:#b45309;
+  --danger:#b3403a;--code-bg:#23272e;--border:#e5e0d8;
+}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:18px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.93rem}
+th{background:var(--accent-soft);text-align:left}
+th,td{border:1px solid var(--border);padding:8px 12px;vertical-align:top}
+.callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+.callout.tip{border-color:var(--ok);background:#edf6f0}
+.callout.trap{border-color:var(--danger);background:#faeeed}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:600;margin-right:6px}
+details.flash{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin:10px 0}
+details.flash summary{cursor:pointer;font-weight:600}
+details.flash div{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:#374151}
+/* header */
+header{background:#23272e;color:#fff;padding:20px 0}
+header .wrap{padding-top:0;padding-bottom:0}
+.header-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.header-cert{font-size:.85rem;color:#9ca3af;letter-spacing:.02em;text-transform:uppercase}
+.header-day{font-size:1.5rem;font-weight:700}
+.header-day span{color:var(--accent)}
+.header-meta{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.time-badge{background:#374151;color:#d1d5db;border-radius:999px;padding:3px 14px;font-size:.8rem;font-weight:600}
+.domain-badge{background:#374151;color:#93c5fd;border-radius:999px;padding:3px 14px;font-size:.8rem;font-weight:600}
+/* progress strip */
+.progress-strip{display:flex;gap:5px;margin:20px 0 8px}
+.ps{height:8px;flex:1;border-radius:4px;background:#e5e0d8}
+.ps.done{background:var(--accent)}
+.ps.current{background:var(--accent);opacity:.6}
+/* sections */
+h2{color:var(--ink);margin-top:32px;font-size:1.2rem;border-bottom:2px solid var(--accent-soft);padding-bottom:6px}
+h3{color:var(--ink);font-size:1rem;margin-top:20px}
+/* flow diagram */
+.flow{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin:16px 0;font-size:.88rem}
+.flow-box{background:var(--surface);border:2px solid var(--border);border-radius:8px;padding:8px 14px;
+  font-weight:600;text-align:center;min-width:110px}
+.flow-box.highlight{border-color:var(--accent);background:var(--accent-soft)}
+.flow-arrow{color:var(--accent);font-size:1.4rem;padding:0 6px;font-weight:700}
+/* annotated code */
+.ann-block{position:relative;margin:14px 0}
+.ann-label{display:inline-block;background:var(--accent);color:#fff;font-size:.72rem;font-weight:700;
+  border-radius:4px;padding:1px 7px;margin:2px 0 2px 0;vertical-align:middle}
+/* key facts */
+.key-facts{background:#23272e;color:#e6e6e6;border-radius:12px;padding:20px 24px;margin:18px 0}
+.key-facts h3{color:#f59e0b;margin-top:0}
+.key-facts ul{margin:0;padding-left:18px}
+.key-facts li{margin:6px 0;font-size:.92rem}
+.key-facts li strong{color:#93c5fd}
+/* quiz */
+fieldset.q{border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin:16px 0;background:var(--surface)}
+fieldset.q legend{font-weight:600;font-size:.95rem;padding:0 6px}
+fieldset.q label{display:block;margin:6px 0;cursor:pointer;font-size:.93rem}
+fieldset.q.correct{border-color:var(--ok);background:#edf6f0}
+fieldset.q.wrong{border-color:var(--danger);background:#faeeed}
+.expl{display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:.9rem;color:#374151}
+.score-banner{background:var(--surface);border:2px solid var(--accent);border-radius:10px;
+  padding:14px 20px;text-align:center;font-size:1.1rem;font-weight:700;margin:16px 0}
+button#check{background:var(--accent);color:#fff;border:none;border-radius:8px;
+  padding:12px 32px;font-size:1rem;font-weight:700;cursor:pointer;margin:8px 0}
+button#check:hover{opacity:.9}
+/* footer nav */
+footer{background:#23272e;color:#9ca3af;margin-top:48px;padding:20px 0}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  padding-top:0;padding-bottom:0}
+footer a{color:#93c5fd;text-decoration:none;font-weight:600}
+footer a:hover{text-decoration:underline}
+.objectives li{margin:6px 0}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="wrap">
+    <div class="header-top">
+      <span class="header-cert">Claude Certified Architect – Foundations</span>
+    </div>
+    <div class="header-day">Day <span>2</span> of 10 &mdash; Tool Design &amp; Structured Output</div>
+    <div class="header-meta">
+      <span class="time-badge">&#128337; ~2.5 h</span>
+      <span class="domain-badge">Domain 2 · 18%</span>
+      <span class="domain-badge">Domain 4 · 20%</span>
+    </div>
+  </div>
+</header>
+
+<!-- ===== PROGRESS STRIP ===== -->
+<div class="wrap">
+  <div class="progress-strip">
+    <div class="ps done"></div>
+    <div class="ps current"></div>
+    <div class="ps"></div><div class="ps"></div><div class="ps"></div>
+    <div class="ps"></div><div class="ps"></div><div class="ps"></div>
+    <div class="ps"></div><div class="ps"></div>
+  </div>
+  <div style="font-size:.78rem;color:var(--muted)">Day 2 of 10 complete after this session</div>
+
+<!-- ===== LEARNING OBJECTIVES ===== -->
+<div class="card">
+  <h3 style="margin-top:0">Learning Objectives</h3>
+  <ul class="objectives">
+    <li>Explain what <code>tool_use</code> is and where the execution boundary lies (model vs. your code).</li>
+    <li>Diagnose misrouted tool calls and name the <em>root cause</em> before reaching for a fix.</li>
+    <li>Write a tool description that includes all four required components of a strong definition.</li>
+    <li>Select the correct <code>tool_choice</code> mode for a given scenario.</li>
+    <li>Design a JSON schema that prevents fabrication without over-constraining the model.</li>
+    <li>Distinguish syntax errors (eliminated by <code>tool_use</code>) from semantic errors (require validation).</li>
+    <li>Recognize exam distractors: "add examples first", "preprocessing layer", and "merge the tools".</li>
+  </ul>
+</div>
+
+<!-- ===== SECTION 1: What tool_use IS ===== -->
+<h2>1. What <code>tool_use</code> Is — The Execution Boundary</h2>
+<div class="card">
+  <p>
+    The model does <strong>not</strong> execute code. It produces a structured call request in its output.
+    <em>Your</em> code reads that request, calls the real function, and returns the result.
+    This boundary is the most important conceptual fact about <code>tool_use</code>.
+  </p>
+
+  <div class="flow">
+    <div class="flow-box">Your API call<br><small>(tools + messages)</small></div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-box highlight">Claude<br><small>emits tool call JSON</small></div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-box">Your code<br><small>executes the function</small></div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-box">Tool result<br><small>returned to Claude</small></div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-box highlight">Claude<br><small>reads result, responds</small></div>
+  </div>
+
+  <p style="font-size:.9rem;color:var(--muted)">
+    The model sees: tool definitions + conversation history + tool results you inject.
+    It never directly accesses a database, API, or filesystem — only through what you pass back.
+  </p>
+
+  <div class="callout tip">
+    <strong>EXAM TIP:</strong> When a question says "Claude called the wrong tool" the root cause is almost always in the <em>definitions</em> your code sent — not in the model's reasoning. Fix the definitions.
+  </div>
+</div>
+
+<!-- ===== SECTION 2: Anatomy of a great tool definition ===== -->
+<h2>2. Anatomy of a Great Tool Definition</h2>
+<div class="card">
+  <p>Every tool definition is a JSON object with three fields. The description carries almost all the selection intelligence.</p>
+
+  <pre><span style="color:#f59e0b">/* FIELD 1 — name: short, action-oriented */</span>
+{
+  "name": "get_customer",
+
+  <span style="color:#86efac">/* FIELD 2 — description: THE primary selection signal for the model */</span>
+  "description": "Finds a customer by email or ID.
+    Returns the customer profile including name, email, order
+    history, and account status.
+    <span style="color:#fca5a5">Use this tool BEFORE lookup_order to verify identity.</span>
+    <span style="color:#93c5fd">Accepts an email (format: user@domain.com) or a numeric
+    customer_id. Do NOT use this to search by name — use
+    search_customers for fuzzy name lookup.</span>",
+
+  <span style="color:#f59e0b">/* FIELD 3 — input_schema: JSON Schema for inputs */</span>
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "email":       {"type": "string",  "description": "Customer email"},
+      "customer_id": {"type": "integer", "description": "Numeric customer ID"}
+    },
+    "required": []   <span style="color:#9ca3af">/* neither is required alone — one or the other */</span>
+  }
+}</pre>
+
+  <table>
+    <thead><tr><th>Component in the description</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td><strong>What it does &amp; what it returns</strong></td><td>Model knows when to expect a profile vs. an order list vs. raw data.</td></tr>
+      <tr><td><strong>Input formats + example values</strong></td><td>Prevents malformed inputs (wrong field types, wrong format).</td></tr>
+      <tr><td><strong>Edge cases &amp; constraints</strong></td><td>Surfaces failure modes before the model learns by trial and error.</td></tr>
+      <tr><td><strong>When to use vs. similar tools</strong></td><td>Disambiguates from <code>search_customers</code>, <code>lookup_order</code>, etc.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <strong>EXAM TIP — THE #1 FACT:</strong> The description is the <em>primary tool-selection mechanism</em>. When the model misroutes a call, the lowest-effort, highest-impact fix is always: <strong>expand the description</strong>. Adding few-shot examples, adding a preprocessing classifier, or merging tools all come later — if at all.
+  </div>
+</div>
+
+<!-- ===== SECTION 3: Failure Modes & Fixes ===== -->
+<h2>3. Failure Modes — Decision Table</h2>
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>Symptom</th><th>Root cause</th><th>Correct fix</th><th>Why NOT the distractor</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Model picks wrong tool from a set of similar ones</td>
+        <td>Minimal / vague descriptions</td>
+        <td><strong>Expand descriptions</strong> — add what each returns, when to use vs. its neighbors</td>
+        <td>"Add few-shot examples" treats a symptom; the description is missing information</td>
+      </tr>
+      <tr>
+        <td>Model confuses <code>analyze_content</code> and <code>analyze_document</code></td>
+        <td>Near-identical names + descriptions</td>
+        <td><strong>Rename to reflect distinct purpose</strong> e.g. <code>extract_web_results</code> vs. <code>analyze_document</code></td>
+        <td>"Merge the tools" destroys the specialization; "add a routing classifier" is over-engineering</td>
+      </tr>
+      <tr>
+        <td>Agent uses <code>fetch_url</code> to perform web searches</td>
+        <td>General-purpose tool + weak description</td>
+        <td><strong>Replace with a constrained tool</strong> e.g. <code>load_document</code> that only accepts document URLs — least privilege at the interface</td>
+        <td>Editing the system prompt to say "don't use fetch_url for search" is probabilistic; replacing the tool is deterministic</td>
+      </tr>
+      <tr>
+        <td>Agent ignores MCP tools, uses built-in Read/Grep instead</td>
+        <td>MCP descriptions weaker than built-in equivalents</td>
+        <td><strong>Strengthen MCP descriptions</strong> — highlight concrete advantages, unique data, context built-ins can't provide</td>
+        <td>Removing built-in tools may break legitimate uses</td>
+      </tr>
+      <tr>
+        <td>Agent with 18 tools selects unreliably</td>
+        <td>Too many tools per agent — selection quality degrades past ~4–5</td>
+        <td><strong>Scope tools per role</strong> — give each sub-agent only role-relevant tools plus limited cross-role utilities</td>
+        <td>Better descriptions help but can't fully compensate for a 4× overloaded toolset</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout trap">
+    <strong>COMMON TRAP:</strong> When an exam question describes misrouted tool calls, the distractor "add few-shot examples to the system prompt" sounds helpful but is wrong as a <em>first step</em>. The exam rewards root-cause thinking: minimal descriptions are the root cause, so the fix is descriptions first.
+  </div>
+
+  <div class="callout trap">
+    <strong>COMMON TRAP:</strong> "Add a routing classifier / preprocessing layer" is almost always wrong as a first answer. It is extra infrastructure that solves a description problem at higher cost and higher fragility. The exam penalizes over-engineering.
+  </div>
+
+  <div class="callout trap">
+    <strong>COMMON TRAP:</strong> "Merge the tools into one" is more effort than updating a description, and it reduces specialization. It is rarely the correct first step.
+  </div>
+</div>
+
+<!-- ===== SECTION 4: tool_choice ===== -->
+<h2>4. <code>tool_choice</code> — Three Modes</h2>
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>Value</th><th>Behavior</th><th>When to use</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>{"type":"auto"}</code></td>
+        <td>Model decides: call a tool <em>or</em> reply in plain text.</td>
+        <td>Default for conversational agents. Use when plain text is an acceptable response.</td>
+      </tr>
+      <tr>
+        <td><code>{"type":"any"}</code></td>
+        <td>Model <strong>must</strong> call some tool; picks the best match.</td>
+        <td>When you need guaranteed structured output and multiple extraction schemas exist. The model still chooses which tool.</td>
+      </tr>
+      <tr>
+        <td><code>{"type":"tool","name":"extract_metadata"}</code></td>
+        <td>Model <strong>must</strong> call that specific tool.</td>
+        <td>When execution order matters — guarantee a specific first step (e.g., metadata extraction before enrichment).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <strong>EXAM TIP:</strong> <code>tool_choice:"any"</code> guarantees <em>a</em> tool is called but lets the model pick which one — useful when multiple schemas are valid. Forced selection (<code>type:"tool"</code>) guarantees <em>which</em> tool runs — use for sequencing, not just for structured output. Knowing this distinction decides several exam questions.
+  </div>
+</div>
+
+<!-- ===== SECTION 5: JSON Schema Design ===== -->
+<h2>5. JSON Schema Design for Extraction</h2>
+<div class="card">
+  <p>
+    <code>tool_use</code> with a JSON schema is the <strong>most reliable</strong> way to get structured output from Claude.
+    The schema design choices directly affect whether the model returns honest uncertainty or fabricates values.
+  </p>
+
+  <pre>{
+  "type": "object",
+  "properties": {
+
+    <span style="color:#86efac">/* ENUM with "other" — never lose data outside your categories */</span>
+    "category": {
+      "type": "string",
+      "enum": ["bug", "feature", "docs", <span style="color:#fca5a5">"unclear"</span>, <span style="color:#fca5a5">"other"</span>]
+    },
+
+    <span style="color:#86efac">/* Detail string paired with "other" or "unclear" */</span>
+    "category_detail": {
+      "type": ["string", <span style="color:#fca5a5">"null"</span>],
+      "description": "Details when category is 'other' or 'unclear'"
+    },
+
+    <span style="color:#86efac">/* Nullable field — lets model return null instead of hallucinating */</span>
+    "optional_context": {
+      "type": ["string", <span style="color:#fca5a5">"null"</span>],
+      "description": "Null if the information is not found in the source"
+    },
+
+    <span style="color:#86efac">/* Confidence as float — surfaces model uncertainty for downstream logic */</span>
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+
+    "severity": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low"]
+    }
+  },
+
+  <span style="color:#f59e0b">/* required only for fields ALWAYS present in source data */</span>
+  "required": ["category", "severity"]
+}</pre>
+
+  <table>
+    <thead><tr><th>Design choice</th><th>Rule</th><th>What goes wrong if ignored</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>required vs. optional</strong></td>
+        <td>Mark as required <em>only</em> if the data is always present in the source.</td>
+        <td>Required fields push the model to fabricate a value when data is absent.</td>
+      </tr>
+      <tr>
+        <td><strong>Nullable types</strong></td>
+        <td>Use <code>["string","null"]</code> for possibly-absent info.</td>
+        <td>Without null option, model picks the closest plausible string — silent hallucination.</td>
+      </tr>
+      <tr>
+        <td><strong>Enum + "other" + detail</strong></td>
+        <td>Always include an escape hatch with a companion detail field.</td>
+        <td>Without it, novel categories are forced into the nearest wrong bucket.</td>
+      </tr>
+      <tr>
+        <td><strong>Enum "unclear"</strong></td>
+        <td>Add "unclear" when confident classification isn't always possible.</td>
+        <td>Without it, low-confidence guesses look identical to high-confidence ones.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <strong>EXAM TIP:</strong> When a question asks how to prevent hallucinations in a structured extraction pipeline, the answer is schema design — nullable fields, optional vs. required, and "unclear" enum values. Prompt rewording alone is the wrong level to fix this.
+  </div>
+</div>
+
+<!-- ===== SECTION 6: Syntax vs Semantic Errors ===== -->
+<h2>6. Syntax Errors vs. Semantic Errors</h2>
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>Error type</th><th>Example</th><th>Does <code>tool_use</code> eliminate it?</th><th>Mitigation</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Syntax error</strong></td>
+        <td>Invalid JSON, missing brace, wrong field type (<code>string</code> where <code>integer</code> required)</td>
+        <td style="color:var(--ok)"><strong>Yes</strong> — the schema enforces structure</td>
+        <td>Use <code>tool_use</code> with a JSON schema — problem solved at the interface level</td>
+      </tr>
+      <tr>
+        <td><strong>Semantic error</strong></td>
+        <td>Totals that don't add up, value placed in the wrong field, plausible-but-wrong classification, hallucinated reference</td>
+        <td style="color:var(--danger)"><strong>No</strong> — schema cannot validate meaning</td>
+        <td>Post-extraction validation checks + retry with error feedback (Day 7). Extract <code>calculated_total</code> AND <code>stated_total</code> to detect discrepancies.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <strong>EXAM TIP:</strong> A question may offer "use <code>tool_use</code> with a JSON schema" as the answer to fix both syntax AND semantic errors. That is a trap. <code>tool_use</code> guarantees syntactically valid, schema-conformant JSON — it says nothing about whether the <em>values</em> are correct. Semantic correctness requires your validation code.
+  </div>
+
+  <p style="font-size:.9rem;color:var(--muted)">
+    <em>Day 7 covers retry-with-error-feedback loops and self-correction patterns in depth.</em>
+  </p>
+</div>
+
+<!-- ===== KEY FACTS ===== -->
+<div class="key-facts">
+  <h3>&#9889; Key Facts — Memorize These</h3>
+  <ul>
+    <li><strong>Tool selection mechanism:</strong> the <code>description</code> field — not the name, not examples</li>
+    <li><strong>Optimal tools per agent:</strong> 4–5; reliability degrades as count grows past that</li>
+    <li><strong>tool_choice "any":</strong> guarantees a tool call; model still picks which tool</li>
+    <li><strong>tool_choice forced:</strong> guarantees a <em>specific</em> tool — use for sequencing</li>
+    <li><strong>tool_use eliminates:</strong> syntax errors (invalid JSON, type mismatches)</li>
+    <li><strong>tool_use does NOT eliminate:</strong> semantic errors (wrong values, sums that don't add up)</li>
+    <li><strong>Required fields risk:</strong> model fabricates values when required data is absent — use nullable</li>
+    <li><strong>"unclear" enum value:</strong> enables honest uncertainty — always add it to classification schemas</li>
+    <li><strong>Least-privilege principle:</strong> replace general tools (fetch_url) with constrained ones (load_document)</li>
+    <li><strong>MCP vs. built-in preference:</strong> agent prefers built-ins when MCP descriptions are weaker — strengthen MCP descriptions</li>
+    <li><strong>Fix order for misrouted calls:</strong> descriptions first → rename/differentiate → constrained replacement → scope toolsets</li>
+    <li><strong>Guide reference:</strong> Ch. 2.1–2.5, Domain 2 exam notes, Domain 4.3 exam notes</li>
+  </ul>
+</div>
+
+<!-- ===== FLASHCARDS ===== -->
+<h2>Flashcards</h2>
+
+<details class="flash">
+  <summary>Q: What does the model actually do when it "calls a tool"?</summary>
+  <div>It emits a structured JSON request in its output. Your code reads that request, executes the real function, and passes the result back. The model never directly executes anything.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: What is the #1 mechanism an LLM uses to select a tool?</summary>
+  <div>The <code>description</code> field. Not the tool name, not few-shot examples in the system prompt. Minimal descriptions are the root cause of misrouted tool calls.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: Name the four components a strong tool description must include.</summary>
+  <div>1. What it does and what it returns. 2. Input formats and example values. 3. Edge cases and constraints. 4. When to use this tool vs. similar alternatives.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: An agent keeps picking <code>analyze_content</code> instead of <code>analyze_document</code>. What is the root cause?</summary>
+  <div>Near-identical names AND overlapping descriptions. The model cannot distinguish them. Fix: rename to reflect distinct purpose (e.g., <code>extract_web_results</code>) and expand descriptions to clarify each tool's unique role.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: What does <code>tool_choice: "any"</code> guarantee?</summary>
+  <div>That the model calls <em>some</em> tool rather than returning plain text. The model still picks which tool. Use this when you need guaranteed structured output and multiple schemas are valid options.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: What does forced tool selection (<code>{"type":"tool","name":"X"}</code>) guarantee that "any" does not?</summary>
+  <div>That a specific named tool is called — guaranteeing execution order. Use it when a particular first step must happen before subsequent processing (e.g., extract_metadata before enrichment).</div>
+</details>
+
+<details class="flash">
+  <summary>Q: Why should fields be marked as <code>required</code> only when data is always present?</summary>
+  <div>Required fields pressure the model to fabricate a value when source data is absent. Use nullable types (<code>["string","null"]</code>) for optional information so the model can return <code>null</code> instead of hallucinating.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: Why add <code>"unclear"</code> to an enum list?</summary>
+  <div>It allows the model to express genuine uncertainty honestly. Without it, low-confidence guesses look identical to high-confidence ones — the "unclear" option prevents silent misclassification.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: What class of error does <code>tool_use</code> with a JSON schema eliminate?</summary>
+  <div>Syntax errors — invalid JSON, missing required fields, wrong data types. It guarantees schema-conformant structure. It does NOT eliminate semantic errors (wrong values, inconsistent totals).</div>
+</details>
+
+<details class="flash">
+  <summary>Q: An agent uses <code>fetch_url</code> for web searches. What is the correct fix and why?</summary>
+  <div>Replace it with a constrained tool (e.g., <code>load_document</code>) that only accepts document URLs. This applies the least-privilege principle at the interface level — a deterministic fix, not a probabilistic system-prompt instruction.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: An agent with 18 tools selects unreliably. What should you do first?</summary>
+  <div>Scope the toolset — give each sub-agent only the 4–5 tools relevant to its role. Too many tools degrade selection reliability even with good descriptions.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: An agent prefers built-in Read/Grep over equivalent MCP tools. What is the fix?</summary>
+  <div>Strengthen the MCP tool descriptions — highlight concrete advantages, unique data access, or context that built-in tools cannot provide. The model defaults to what it understands better.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: What is wrong with using "add a routing classifier" as a first-step fix for tool misrouting?</summary>
+  <div>It is over-engineering. It adds infrastructure to solve a description problem. The correct first step is to fix the descriptions — lowest effort, highest impact. A classifier is a last resort.</div>
+</details>
+
+<details class="flash">
+  <summary>Q: How do you detect a semantic error like "totals don't reconcile" in extracted data?</summary>
+  <div>Extract both <code>calculated_total</code> and <code>stated_total</code> separately, then compare in your validation code. The schema cannot catch this — it requires programmatic checks and retry-with-error-feedback (covered in Day 7).</div>
+</details>
+
+<!-- ===== SELF-QUIZ ===== -->
+<h2>Self-Quiz — 8 Questions</h2>
+<p style="font-size:.9rem;color:var(--muted)">Exam-style: one best answer per question. Check all answers when done.</p>
+
+<form id="quiz">
+
+<fieldset class="q" data-answer="c">
+  <legend>Q1. An agent routes customer lookup requests to the wrong tool 30% of the time. The tool set includes <code>get_customer</code> and <code>search_customers</code>. Both descriptions read: "Returns customer information." What is the correct FIRST step?</legend>
+  <label><input type="radio" name="q1" value="a"> A. Add five few-shot examples to the system prompt showing correct tool selection.</label>
+  <label><input type="radio" name="q1" value="b"> B. Merge the two tools into a single <code>customer_lookup</code> tool.</label>
+  <label><input type="radio" name="q1" value="c"> C. Expand each description to specify what each tool returns and when to use one vs. the other.</label>
+  <label><input type="radio" name="q1" value="d"> D. Add a routing classifier that inspects the query before selecting a tool.</label>
+  <div class="expl">
+    <strong>Correct: C.</strong> The root cause is minimal, identical descriptions — the model has no signal to differentiate the tools. Expanding descriptions is the lowest-effort, highest-impact first fix.<br><br>
+    <em>A</em> — Few-shot examples treat the symptom. The description is the primary selection mechanism; fix it first.<br>
+    <em>B</em> — Merging tools is higher effort than editing a description and loses the specialization distinction.<br>
+    <em>D</em> — A classifier is over-engineering and adds fragility. It should not be a first step.
+  </div>
+</fieldset>
+
+<fieldset class="q" data-answer="b">
+  <legend>Q2. You need the model to always return structured JSON, but you have three valid extraction schemas and want the model to pick the most appropriate one for each input. Which <code>tool_choice</code> setting is correct?</legend>
+  <label><input type="radio" name="q2" value="a"> A. <code>{"type":"auto"}</code></label>
+  <label><input type="radio" name="q2" value="b"> B. <code>{"type":"any"}</code></label>
+  <label><input type="radio" name="q2" value="c"> C. <code>{"type":"tool","name":"extract_json"}</code></label>
+  <label><input type="radio" name="q2" value="d"> D. No <code>tool_choice</code> needed — the model will always use a tool when tools are defined.</label>
+  <div class="expl">
+    <strong>Correct: B.</strong> <code>"any"</code> guarantees a tool call while letting the model select which schema fits best.<br><br>
+    <em>A</em> — <code>"auto"</code> allows the model to respond in plain text — no structured output guarantee.<br>
+    <em>C</em> — Forced selection locks one schema; the model cannot adapt to input variation.<br>
+    <em>D</em> — Without <code>tool_choice</code> the model defaults to <code>auto</code> behavior and can return plain text.
+  </div>
+</fieldset>
+
+<fieldset class="q" data-answer="d">
+  <legend>Q3. You are designing a schema to extract issue severity from support tickets. Severity won't always be explicit. Which schema design correctly avoids hallucination?</legend>
+  <label><input type="radio" name="q3" value="a"> A. <code>"severity": {"type":"string", "enum":["critical","high","medium","low"]}</code> marked as required.</label>
+  <label><input type="radio" name="q3" value="b"> B. Omit the severity field entirely and extract it via a follow-up prompt.</label>
+  <label><input type="radio" name="q3" value="c"> C. <code>"severity": {"type":"string"}</code> with no enum — let the model decide the value.</label>
+  <label><input type="radio" name="q3" value="d"> D. <code>"severity": {"type":["string","null"], "enum":["critical","high","medium","low","unclear"]}</code>, not in required.</label>
+  <div class="expl">
+    <strong>Correct: D.</strong> Nullable type + "unclear" + not required = the model can express absence or genuine uncertainty honestly rather than fabricating.<br><br>
+    <em>A</em> — Required enum without null forces the model to pick a value even when the ticket is ambiguous — silent hallucination.<br>
+    <em>B</em> — Follow-up prompts add latency and complexity; the schema should handle this directly.<br>
+    <em>C</em> — Free-form string with no enum provides no constraint; the model may invent values outside your expected vocabulary.
+  </div>
+</fieldset>
+
+<fieldset class="q" data-answer="a">
+  <legend>Q4. A pipeline extracts invoice data using <code>tool_use</code> with a strict JSON schema. After launch, you discover extracted totals sometimes don't match the sum of line items. What class of error is this and what addresses it?</legend>
+  <label><input type="radio" name="q4" value="a"> A. Semantic error — add programmatic validation that compares the stated total to the calculated sum, then retry with error feedback.</label>
+  <label><input type="radio" name="q4" value="b"> B. Syntax error — tighten the JSON schema to add numeric constraints on the total fields.</label>
+  <label><input type="radio" name="q4" value="c"> C. Syntax error — switch from <code>tool_use</code> to plain prompt with explicit JSON instructions.</label>
+  <label><input type="radio" name="q4" value="d"> D. Semantic error — switch to <code>tool_choice:"any"</code> to force the model to be more careful.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> Inconsistent totals are a semantic error — the JSON is structurally valid but the values are logically wrong. The fix is validation code + retry with error feedback (extract both <code>calculated_total</code> and <code>stated_total</code>, compare, feed discrepancy back).<br><br>
+    <em>B</em> — A schema cannot express cross-field constraints like "total must equal sum of items." And it's not a syntax error.<br>
+    <em>C</em> — Removing <code>tool_use</code> makes things worse — you lose the syntax guarantees you already have.<br>
+    <em>D</em> — <code>tool_choice:"any"</code> affects which tool is called, not the accuracy of the values inside the result.
+  </div>
+</fieldset>
+
+<fieldset class="q" data-answer="c">
+  <legend>Q5. Your research agent has 18 tools: web search, file read, database query, code execution, calendar, email, and several more. Tool selection is unreliable. What is the best architectural fix?</legend>
+  <label><input type="radio" name="q5" value="a"> A. Write longer, more detailed descriptions for all 18 tools.</label>
+  <label><input type="radio" name="q5" value="b"> B. Add a meta-tool that lists available tools and lets the model decide which subset to use.</label>
+  <label><input type="radio" name="q5" value="c"> C. Split the agent into specialized sub-agents, each with 4–5 role-relevant tools.</label>
+  <label><input type="radio" name="q5" value="d"> D. Use <code>tool_choice:"any"</code> to force a tool call on every turn.</label>
+  <div class="expl">
+    <strong>Correct: C.</strong> Tool selection reliability degrades past ~4–5 tools per agent. Scoping tools to each sub-agent's role is the architectural solution. (Guide: Domain 2.3)<br><br>
+    <em>A</em> — Better descriptions help but cannot fully compensate for a toolset 4× the reliable limit.<br>
+    <em>B</em> — A meta-tool adds complexity and doesn't reduce the selection space seen by the reasoning model.<br>
+    <em>D</em> — Forcing a tool call doesn't help the model choose the right one from 18 options.
+  </div>
+</fieldset>
+
+<fieldset class="q" data-answer="b">
+  <legend>Q6. You need to guarantee that <code>extract_metadata</code> always runs before any enrichment step in a pipeline. Which approach is correct?</legend>
+  <label><input type="radio" name="q6" value="a"> A. Instruct the model in the system prompt: "Always call extract_metadata first."</label>
+  <label><input type="radio" name="q6" value="b"> B. Set <code>tool_choice: {"type":"tool","name":"extract_metadata"}</code> for the first API call.</label>
+  <label><input type="radio" name="q6" value="c"> C. Set <code>tool_choice: "any"</code> for the first API call.</label>
+  <label><input type="radio" name="q6" value="d"> D. List <code>extract_metadata</code> first in the tools array — the model respects tool order.</label>
+  <div class="expl">
+    <strong>Correct: B.</strong> Forced tool selection is the deterministic way to guarantee execution order. (Guide: Ch. 2.3)<br><br>
+    <em>A</em> — Prompt instructions are probabilistic; forced selection is deterministic. For a hard ordering requirement, use the deterministic mechanism.<br>
+    <em>C</em> — <code>"any"</code> guarantees some tool is called but not which one.<br>
+    <em>D</em> — Tool array order has no defined effect on selection — this is a common misconception.
+  </div>
+</fieldset>
+
+<fieldset class="q" data-answer="d">
+  <legend>Q7. An agent designed to process internal documents uses <code>fetch_url</code> to perform general web searches, causing security and cost issues. What is the correct fix that applies least-privilege principles?</legend>
+  <label><input type="radio" name="q7" value="a"> A. Add a system prompt rule: "Only use fetch_url for internal document URLs."</label>
+  <label><input type="radio" name="q7" value="b"> B. Add a classifier that intercepts fetch_url calls and blocks external URLs.</label>
+  <label><input type="radio" name="q7" value="c"> C. Expand the fetch_url description to state it should not be used for web searches.</label>
+  <label><input type="radio" name="q7" value="d"> D. Replace <code>fetch_url</code> with a constrained <code>load_document</code> tool that only accepts approved internal document paths.</label>
+  <div class="expl">
+    <strong>Correct: D.</strong> Least privilege at the interface: replace the general tool with a constrained one. This is a deterministic fix — the agent literally cannot misuse what isn't available. (Guide: Ch. 2.3, Domain 2.3)<br><br>
+    <em>A</em> — System prompt rules are probabilistic. The model can still decide to use fetch_url for web searches.<br>
+    <em>B</em> — An intercepting classifier is extra infrastructure that addresses a symptom, not the root cause.<br>
+    <em>C</em> — Better descriptions help but are still probabilistic. Removing capability is more reliable than describing away from it.
+  </div>
+</fieldset>
+
+<fieldset class="q" data-answer="a">
+  <legend>Q8. A schema for classifying support tickets has <code>"category"</code> with an enum of <code>["billing","technical","shipping"]</code> marked as required. Tickets about returns are being misclassified as "billing". What schema change most directly fixes this without over-constraining?</legend>
+  <label><input type="radio" name="q8" value="a"> A. Add <code>"returns"</code> to the enum and also add <code>"other"</code> with a <code>category_detail</code> nullable string field.</label>
+  <label><input type="radio" name="q8" value="b"> B. Remove the enum entirely and let the model produce free-form category text.</label>
+  <label><input type="radio" name="q8" value="c"> C. Add a system prompt instruction: "If the ticket is about returns, use 'billing'."</label>
+  <label><input type="radio" name="q8" value="d"> D. Mark <code>category</code> as not required and add a nullable type so the model can skip it.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> Extend the enum to cover the real category, and add "other" + detail to handle future unknowns without data loss. This is schema-level precision, not a prompt workaround.<br><br>
+    <em>B</em> — Free-form strings make downstream processing unreliable; you lose the vocabulary contract.<br>
+    <em>C</em> — This hardcodes a wrong mapping ("returns = billing") at the prompt level, creating a new semantic error.<br>
+    <em>D</em> — Making category nullable just lets the model skip it — that's worse than misclassification for downstream systems that need a category value.
+  </div>
+</fieldset>
+
+<button type="button" id="check">Check Answers</button>
+<div id="score-banner" class="score-banner" style="display:none"></div>
+</form>
+
+<!-- ===== FOOTER NAV ===== -->
+</div><!-- .wrap -->
+
+<footer>
+  <div class="wrap">
+    <a href="day-01.html">&larr; Day 1: Core Concepts</a>
+    <span>Day 2 of 10</span>
+    <a href="day-03.html">Day 3 &rarr;</a>
+  </div>
+</footer>
+
+<script>
+document.getElementById('check').addEventListener('click', function() {
+  var qs = document.querySelectorAll('fieldset.q');
+  var correct = 0;
+  qs.forEach(function(fs) {
+    var answer = fs.dataset.answer;
+    var name = fs.querySelector('input[type=radio]').name;
+    var selected = fs.querySelector('input[name="' + name + '"]:checked');
+    var expl = fs.querySelector('.expl');
+    fs.classList.remove('correct', 'wrong');
+    if (selected && selected.value === answer) {
+      fs.classList.add('correct');
+      correct++;
+    } else {
+      fs.classList.add('wrong');
+    }
+    if (expl) expl.style.display = 'block';
+  });
+  var total = qs.length;
+  var pct = Math.round((correct / total) * 100);
+  var verdict = pct >= 80
+    ? '&#127881; Exam-ready for this topic!'
+    : 'Keep reviewing — focus on the sections with wrong answers.';
+  var banner = document.getElementById('score-banner');
+  banner.innerHTML = 'Score: ' + correct + ' / ' + total + ' (' + pct + '%) &mdash; ' + verdict;
+  banner.style.display = 'block';
+  document.getElementById('check').disabled = true;
+});
+</script>
+</body>
+</html>

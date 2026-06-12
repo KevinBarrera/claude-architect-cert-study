@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 1 — Exam Blueprint, Claude API Fundamentals & Built-in Tools</title>
+<style>
+:root{
+  --bg:#f7f5f2; --surface:#ffffff; --ink:#1f2430; --muted:#6b7280;
+  --accent:#c15f3c; --accent-soft:#f6e3da; --ok:#2e7d52; --warn:#b45309;
+  --danger:#b3403a; --code-bg:#23272e; --border:#e5e0d8;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:18px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:.88rem}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.93rem}
+th{background:var(--accent-soft);text-align:left}
+th,td{border:1px solid var(--border);padding:8px 12px;vertical-align:top}
+.callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+.callout.tip{border-color:var(--ok);background:#edf6f0}
+.callout.trap{border-color:var(--danger);background:#faeeed}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:600;margin-right:6px}
+details.flash{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin:10px 0}
+details.flash summary{cursor:pointer;font-weight:600}
+details.flash div{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:var(--ink)}
+
+/* Header */
+.site-header{background:#23272e;color:#fff;padding:18px 0}
+.site-header .wrap-hdr{max-width:880px;margin:0 auto;padding:0 20px}
+.site-header .cert-title{font-size:.85rem;color:#9ca3af;margin:0 0 4px}
+.site-header .day-title{font-size:1.3rem;font-weight:700;margin:0 0 10px}
+.site-header .day-title span{color:var(--accent)}
+.meta-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.time-badge{background:#374151;color:#e5e7eb;border-radius:999px;padding:3px 12px;font-size:.8rem}
+.domain-tag{background:rgba(193,95,60,0.25);color:#f9a87a;border-radius:999px;padding:3px 12px;font-size:.8rem;font-weight:600}
+
+/* Progress strip */
+.progress-strip{display:flex;gap:5px;margin:20px 0 28px}
+.progress-strip .seg{flex:1;height:8px;border-radius:4px;background:var(--border)}
+.progress-strip .seg.done{background:var(--accent)}
+.progress-strip .seg.current{background:var(--warn)}
+
+/* Objectives */
+.objectives{list-style:none;padding:0;margin:0}
+.objectives li{padding:6px 0 6px 24px;position:relative}
+.objectives li::before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+
+/* Domain weight bar */
+.domain-bar-wrap{margin:14px 0}
+.domain-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:.9rem}
+.domain-row .d-label{width:310px;flex-shrink:0}
+.domain-row .d-bar-bg{flex:1;background:var(--border);border-radius:4px;height:16px;overflow:hidden}
+.domain-row .d-bar-fill{height:100%;border-radius:4px;background:var(--accent);transition:width .4s}
+.domain-row .d-pct{width:36px;text-align:right;font-weight:700;color:var(--accent)}
+
+/* Annotated JSON */
+.json-annotated{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:14px 0;font-size:.86rem}
+.json-code{background:var(--code-bg);color:#e6e6e6;padding:14px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.7}
+.json-notes{background:#f0ece6;padding:14px 16px;line-height:1.7}
+.json-notes .note{color:var(--ink);border-bottom:1px solid var(--border);padding:3px 0;font-size:.83rem}
+.json-notes .note:last-child{border-bottom:none}
+.json-notes .note strong{color:var(--accent)}
+
+/* Stop reason table highlight */
+.sr-key{font-weight:700;color:var(--accent)}
+.sr-critical{background:#fff3e0}
+
+/* Agent loop SVG */
+.svg-wrap{text-align:center;margin:18px 0}
+
+/* Scenario cards grid */
+.scenario-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+@media(max-width:620px){.scenario-grid{grid-template-columns:1fr}.json-annotated{grid-template-columns:1fr}}
+.scenario-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.scenario-card .sc-num{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.scenario-card .sc-name{font-weight:700;margin:2px 0 6px;font-size:.95rem}
+.scenario-card .sc-desc{font-size:.85rem;color:var(--ink);margin:0 0 6px}
+.scenario-card .sc-meta{font-size:.78rem;color:var(--muted)}
+.scenario-card .sc-day{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:1px 8px;font-size:.75rem;font-weight:600;margin-top:4px}
+
+/* Key facts */
+.key-facts{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media(max-width:620px){.key-facts{grid-template-columns:1fr}}
+.key-facts li{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:.88rem}
+.key-facts li strong{color:var(--accent)}
+
+/* Quiz */
+fieldset.q{border:1px solid var(--border);border-radius:10px;padding:16px 20px;margin:14px 0;background:var(--surface)}
+fieldset.q legend{font-weight:700;font-size:.97rem;padding:0 6px;color:var(--ink)}
+.q label{display:block;padding:5px 0;cursor:pointer;font-size:.93rem}
+.q label input{margin-right:8px}
+.expl{display:none;margin-top:12px;padding:12px;background:#f5f3ef;border-radius:8px;font-size:.88rem;line-height:1.55}
+fieldset.q.correct{border-color:var(--ok);background:#f0f8f4}
+fieldset.q.incorrect{border-color:var(--danger);background:#fdf2f2}
+.score-box{background:var(--surface);border:2px solid var(--accent);border-radius:12px;padding:16px 20px;margin:18px 0;font-size:1.05rem;text-align:center;font-weight:700}
+button#check-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:1rem;font-weight:700;cursor:pointer;margin-top:8px}
+button#check-btn:hover{opacity:.9}
+
+/* Footer nav */
+.footer-nav{display:flex;justify-content:space-between;align-items:center;padding-top:32px;border-top:1px solid var(--border);margin-top:32px;font-size:.9rem}
+.footer-nav a{color:var(--accent);text-decoration:none;font-weight:600}
+.footer-nav a:hover{text-decoration:underline}
+.footer-nav .day-indicator{color:var(--muted)}
+
+h2{color:var(--ink);margin-top:32px;margin-bottom:8px;font-size:1.2rem;border-bottom:2px solid var(--accent-soft);padding-bottom:4px}
+h3{color:var(--ink);margin-top:20px;margin-bottom:6px;font-size:1.05rem}
+</style>
+</head>
+<body>
+
+<!-- ░░░ HEADER ░░░ -->
+<header class="site-header">
+  <div class="wrap-hdr">
+    <p class="cert-title">Claude Certified Architect – Foundations</p>
+    <h1 class="day-title"><span>Day 1</span> of 10 — Exam Blueprint, Claude API Fundamentals &amp; Built-in Tools</h1>
+    <div class="meta-row">
+      <span class="time-badge">~2.5 h</span>
+      <span class="domain-tag">Orientation</span>
+      <span class="domain-tag">Domain 2 · 18%</span>
+      <span class="domain-tag">API foundations</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ░░░ PROGRESS STRIP ░░░ -->
+  <div class="progress-strip" aria-label="Study progress: day 1 of 10">
+    <div class="seg current" title="Day 1 (today)"></div>
+    <div class="seg" title="Day 2"></div>
+    <div class="seg" title="Day 3"></div>
+    <div class="seg" title="Day 4"></div>
+    <div class="seg" title="Day 5"></div>
+    <div class="seg" title="Day 6"></div>
+    <div class="seg" title="Day 7"></div>
+    <div class="seg" title="Day 8"></div>
+    <div class="seg" title="Day 9"></div>
+    <div class="seg" title="Day 10"></div>
+  </div>
+
+  <!-- ░░░ LEARNING OBJECTIVES ░░░ -->
+  <div class="card">
+    <h2 style="margin-top:0">Learning Objectives</h2>
+    <ul class="objectives">
+      <li>Recall the exact exam format rules — scoring scale, pass threshold, guessing policy, and scenario selection — so no surprise on exam day.</li>
+      <li>Identify which domain each question belongs to and allocate study effort by weight (27 / 18 / 20 / 20 / 15).</li>
+      <li>Recognize out-of-scope answer options as distractors without hesitation.</li>
+      <li>Explain the stateless request model of the Messages API and the consequences of omitting conversation history.</li>
+      <li>Interpret every <code>stop_reason</code> value and decide the correct next action in an agent loop.</li>
+      <li>Diagnose context-window failure modes (lost-in-the-middle, tool-result accumulation, summarization data loss).</li>
+      <li>Select the correct built-in tool (Glob / Grep / Read / Write / Edit / Bash) for a given codebase task and apply the Edit → Read+Write fallback.</li>
+    </ul>
+  </div>
+
+  <!-- ░░░ SECTION 1: HOW THE EXAM WORKS ░░░ -->
+  <h2>1 — How the Exam Works</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Parameter</th><th>Value</th><th>What it means for you</th></tr></thead>
+      <tbody>
+        <tr><td>Question type</td><td>Multiple choice, 1 correct of 4</td><td>Three options are deliberately crafted to tempt — always ask "why is this one wrong?"</td></tr>
+        <tr><td>Scoring</td><td>100–1000 (scaled), pass = <strong>720</strong></td><td>Raw correct count is scaled; you do not need 72% to reach 720</td></tr>
+        <tr><td>Guessing penalty</td><td><strong>None</strong></td><td>Leave nothing blank — an unanswered question is a guaranteed 0</td></tr>
+        <tr><td>Scenario selection</td><td>4 out of 8 chosen at random per sitting</td><td>You cannot predict which 4 appear; study all 8 scenarios</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>EXAM TIP — No penalty = answer everything.</strong> Even with zero confidence, eliminate one distractor and pick from the remaining three. Your expected value is always positive when you guess.
+    </div>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — "The pass score is 720 out of 1000, so I need 72%."</strong> The score is <em>scaled</em>, not a raw percentage. The actual number of questions needed to score 720 is calibrated per sitting. Do not anchor on 72%.
+    </div>
+  </div>
+
+  <!-- ░░░ SECTION 2: 5 DOMAINS ░░░ -->
+  <h2>2 — The 5 Exam Domains</h2>
+  <div class="card">
+    <p>These weights tell you where to invest study time. Domain 1 alone is more than a quarter of the exam.</p>
+
+    <div class="domain-bar-wrap">
+      <div class="domain-row">
+        <span class="d-label"><strong>1.</strong> Agent Architecture &amp; Orchestration</span>
+        <div class="d-bar-bg"><div class="d-bar-fill" style="width:27%"></div></div>
+        <span class="d-pct">27%</span>
+      </div>
+      <div class="domain-row">
+        <span class="d-label"><strong>2.</strong> Tool Design &amp; MCP Integration</span>
+        <div class="d-bar-bg"><div class="d-bar-fill" style="width:18%"></div></div>
+        <span class="d-pct">18%</span>
+      </div>
+      <div class="domain-row">
+        <span class="d-label"><strong>3.</strong> Claude Code Configuration &amp; Workflows</span>
+        <div class="d-bar-bg"><div class="d-bar-fill" style="width:20%"></div></div>
+        <span class="d-pct">20%</span>
+      </div>
+      <div class="domain-row">
+        <span class="d-label"><strong>4.</strong> Prompt Engineering &amp; Structured Output</span>
+        <div class="d-bar-bg"><div class="d-bar-fill" style="width:20%"></div></div>
+        <span class="d-pct">20%</span>
+      </div>
+      <div class="domain-row">
+        <span class="d-label"><strong>5.</strong> Context Management &amp; Reliability</span>
+        <div class="d-bar-bg"><div class="d-bar-fill" style="width:15%"></div></div>
+        <span class="d-pct">15%</span>
+      </div>
+    </div>
+
+    <table style="margin-top:18px">
+      <thead><tr><th>Domain</th><th>What it really tests</th></tr></thead>
+      <tbody>
+        <tr><td><strong>1 — Agent Architecture (27%)</strong></td><td>Hub-and-spoke vs. hierarchical topologies, subagent delegation, lifecycle hooks, error propagation across agents.</td></tr>
+        <tr><td><strong>2 — Tool Design &amp; MCP (18%)</strong></td><td>Writing discriminating tool descriptions, structured error returns, tool selection heuristics, MCP tool vs. resource semantics.</td></tr>
+        <tr><td><strong>3 — Claude Code (20%)</strong></td><td>CLAUDE.md hierarchy, path-scoped rules, skills, hooks, headless mode, CI/CD integration.</td></tr>
+        <tr><td><strong>4 — Prompt Engineering (20%)</strong></td><td>Few-shot design, JSON schema enforcement, multi-pass review, ambiguity handling.</td></tr>
+        <tr><td><strong>5 — Context &amp; Reliability (15%)</strong></td><td>Window failure modes, summarization, escalation logic, human-in-the-loop triggers.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ░░░ SECTION 3: 8 SCENARIOS ░░░ -->
+  <h2>3 — The 8 Exam Scenarios</h2>
+  <div class="card">
+    <p>Each sitting draws 4 of these 8 at random. Study all of them. Below: what it tests, its primary domains, and where in this plan it is covered in depth.</p>
+
+    <div class="scenario-grid">
+      <div class="scenario-card">
+        <div class="sc-num">Scenario 1</div>
+        <div class="sc-name">Customer Support Agent</div>
+        <div class="sc-desc">Agent handles returns, billing disputes, and account issues with MCP tools. Target: 80%+ first-contact resolution with graceful escalation.</div>
+        <div class="sc-meta">Primary: Domains 1, 2, 5</div>
+        <span class="sc-day">Day 8</span>
+      </div>
+
+      <div class="scenario-card">
+        <div class="sc-num">Scenario 2</div>
+        <div class="sc-name">Code Generation with Claude Code</div>
+        <div class="sc-desc">Accelerate development via code gen, refactoring, and debugging. Custom slash commands, CLAUDE.md configuration, and planning mode decisions.</div>
+        <div class="sc-meta">Primary: Domains 3, 4</div>
+        <span class="sc-day">Days 5–6</span>
+      </div>
+
+      <div class="scenario-card">
+        <div class="sc-num">Scenario 3</div>
+        <div class="sc-name">Multi-Agent Research System</div>
+        <div class="sc-desc">Coordinator delegates to specialized subagents: web research, document analysis, synthesis, report generation with full citations.</div>
+        <div class="sc-meta">Primary: Domains 1, 5</div>
+        <span class="sc-day">Days 3–4</span>
+      </div>
+
+      <div class="scenario-card">
+        <div class="sc-num">Scenario 4</div>
+        <div class="sc-name">Developer Productivity Tools</div>
+        <div class="sc-desc">Agent explores unfamiliar codebases, generates boilerplate, automates routine tasks using built-in tools and MCP servers.</div>
+        <div class="sc-meta">Primary: Domains 2, 3</div>
+        <span class="sc-day">Days 5–6</span>
+      </div>
+
+      <div class="scenario-card">
+        <div class="sc-num">Scenario 5</div>
+        <div class="sc-name">Claude Code for CI/CD</div>
+        <div class="sc-desc">Integrate Claude Code into pipelines for automated code reviews, test generation, and PR feedback. Design prompts to minimize false positives.</div>
+        <div class="sc-meta">Primary: Domains 3, 4</div>
+        <span class="sc-day">Days 5–6</span>
+      </div>
+
+      <div class="scenario-card">
+        <div class="sc-num">Scenario 6</div>
+        <div class="sc-name">Structured Data Extraction</div>
+        <div class="sc-desc">Extract information from unstructured documents, validate against JSON schemas, handle edge cases and ambiguous inputs at high accuracy.</div>
+        <div class="sc-meta">Primary: Domains 4, 5</div>
+        <span class="sc-day">Days 3–4</span>
+      </div>
+
+      <div class="scenario-card">
+        <div class="sc-num">Scenario 7</div>
+        <div class="sc-name">Conversational AI Architecture Patterns</div>
+        <div class="sc-desc">Multi-turn context management, instruction persistence across turns, memory strategies, tool design for safe execution, handling ambiguous inputs.</div>
+        <div class="sc-meta">Primary: Domains 1, 4, 5</div>
+        <span class="sc-day">Days 3–4</span>
+      </div>
+
+      <div class="scenario-card" style="border-color:var(--warn)">
+        <div class="sc-num">Scenario 8 ⚠</div>
+        <div class="sc-name">Agentic AI Tools</div>
+        <div class="sc-desc">Reported by candidates but not fully documented in the official guide. Likely covers tool lifecycle, capability boundaries, and agentic safety patterns.</div>
+        <div class="sc-meta">Primary: Domains 1, 2 (inferred)</div>
+        <span class="sc-day">Days 9–10</span>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <strong>EXAM TIP — Scenario 8 is a community-reported wildcard.</strong> The official exam guide lists 6 scenarios. Scenarios 7 and 8 are reported by candidates who have sat the exam. The study guide acknowledges that Scenario 8 content is still being collected. Know Scenarios 1–7 deeply; treat 8 as bonus coverage.
+    </div>
+  </div>
+
+  <!-- ░░░ SECTION 4: OUT OF SCOPE ░░░ -->
+  <h2>4 — Out-of-Scope Topics (Distractor Recognition)</h2>
+  <div class="card">
+    <p>When an answer option's reasoning depends on any of these topics, it is almost certainly a <strong>distractor</strong>. You do not need to know the implementation details — you just need to recognize the signal.</p>
+
+    <table>
+      <thead><tr><th>Out-of-scope topic</th><th>Why it appears as a distractor</th></tr></thead>
+      <tbody>
+        <tr><td>Fine-tuning / training custom models</td><td>Sounds like a valid performance solution; exam focuses on prompting and tool design instead</td></tr>
+        <tr><td>API authentication, billing, key rotation</td><td>Infrastructure concern, not architecture; correct answers live in SDK/prompt layers</td></tr>
+        <tr><td>Streaming API / server-sent events</td><td>Real feature, but not tested; option may look appealing for "real-time" scenarios</td></tr>
+        <tr><td>Rate limiting, quotas, cost calculation</td><td>Ops concern; exam tests design decisions, not capacity planning</td></tr>
+        <tr><td>Vector databases / embedding model details</td><td>RAG-adjacent; exam assumes retrieval exists without testing its internals</td></tr>
+        <tr><td>Computer use (browser/desktop automation)</td><td>Separate product; if the scenario is a web agent, the right tool is MCP, not computer use</td></tr>
+        <tr><td>Vision / image analysis</td><td>Legitimate Claude capability but out of exam scope; image-based answer options are distractors</td></tr>
+        <tr><td>Constitutional AI, RLHF, safety training</td><td>Model internals; exam tests behavioral outcomes, not how the model was trained</td></tr>
+        <tr><td>Prompt caching (beyond knowing it exists)</td><td>Knowing it reduces latency is enough; implementation details are not tested</td></tr>
+        <tr><td>Token counting algorithms / tokenization</td><td>Relevant to cost estimation, which is out of scope</td></tr>
+        <tr><td>Cloud-provider-specific configs (AWS/GCP/Azure)</td><td>Infra layer; correct answers stay at the API/SDK layer</td></tr>
+        <tr><td>Framework/language specifics beyond schema config</td><td>Exam is language-agnostic; beware options that name a specific library as the solution</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — "Fine-tuning will improve accuracy."</strong> For any exam question about improving output quality or consistency, fine-tuning is never the correct answer. The exam expects prompt engineering, few-shot examples, JSON schema validation, or multi-pass review — all techniques that work at inference time.
+    </div>
+  </div>
+
+  <!-- ░░░ SECTION 5: MESSAGES API ░░░ -->
+  <h2>5 — Claude Messages API Fundamentals</h2>
+
+  <h3>5.1 Request Anatomy (Annotated)</h3>
+  <div class="card">
+    <div class="json-annotated">
+      <div class="json-code"><pre style="margin:0;background:none;padding:0;border-radius:0;font-size:.84rem">{
+  "model": "claude-sonnet-4-6",
+  "max_tokens": 1024,
+  "system": "You are a helpful assistant.",
+  "messages": [
+    {"role":"user","content":"Hi!"},
+    {"role":"assistant","content":"Hello!"},
+    {"role":"user","content":"How are you?"}
+  ],
+  "tools": [...],
+  "tool_choice": {"type":"auto"}
+}</pre></div>
+      <div class="json-notes">
+        <div class="note"><strong>model</strong> — which Claude variant to invoke</div>
+        <div class="note"><strong>max_tokens</strong> — hard ceiling on response length; hitting this gives <code>stop_reason: "max_tokens"</code></div>
+        <div class="note"><strong>system</strong> — sent outside the <code>messages</code> array; takes priority over user messages; loaded once per conversation</div>
+        <div class="note"><strong>messages</strong> — FULL history every request. The API is stateless. You own state.</div>
+        <div class="note"><strong>tools</strong> — tool schemas; what the model can call</div>
+        <div class="note"><strong>tool_choice</strong> — <code>"auto"</code> lets the model decide; <code>"any"</code> forces a tool call; <code>"none"</code> disables tools</div>
+      </div>
+    </div>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — "The API remembers the conversation."</strong> It does NOT. The model has no persistent session. If you omit previous messages, the model cannot refer to them. This is the most frequently tested fact about the Messages API.
+    </div>
+  </div>
+
+  <h3>5.2 The Three Message Roles</h3>
+  <div class="card">
+    <table>
+      <thead><tr><th>Role</th><th>Who sets it</th><th>Content</th><th>Exam note</th></tr></thead>
+      <tbody>
+        <tr><td><code>user</code></td><td>Your application</td><td>Human turns, tool results (as <code>tool_result</code> content blocks)</td><td>Tool results are injected under the <code>user</code> role, not a separate role</td></tr>
+        <tr><td><code>assistant</code></td><td>Your application (echoing the prior response)</td><td>Model's previous replies, including tool call blocks</td><td>Must be included in history so the model sees its own prior actions</td></tr>
+        <tr><td><code>tool</code></td><td>–</td><td>Not a real role in the API — tool results are <code>tool_result</code> content blocks inside a <code>user</code> message</td><td>Confusing naming is a favorite distractor</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>5.3 The Agent Loop — <code>stop_reason</code> Drives Everything</h3>
+  <div class="card">
+    <p>The <code>stop_reason</code> field in every API response is the decision gate for your agent loop. Get this wrong and the loop either stalls or never stops.</p>
+
+    <div class="svg-wrap">
+      <svg width="640" height="200" viewBox="0 0 640 200" style="max-width:100%;font-family:inherit" aria-label="Agent loop diagram">
+        <!-- Boxes -->
+        <rect x="20" y="70" width="120" height="50" rx="8" fill="#f6e3da" stroke="#c15f3c" stroke-width="1.5"/>
+        <text x="80" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#1f2430">Send request</text>
+        <text x="80" y="107" text-anchor="middle" font-size="10" fill="#6b7280">+ full history</text>
+
+        <rect x="200" y="70" width="120" height="50" rx="8" fill="#f6e3da" stroke="#c15f3c" stroke-width="1.5"/>
+        <text x="260" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#1f2430">Check</text>
+        <text x="260" y="107" text-anchor="middle" font-size="11" fill="#c15f3c">stop_reason</text>
+
+        <rect x="380" y="20" width="130" height="50" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+        <text x="445" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="#2e7d52">"tool_use"</text>
+        <text x="445" y="58" text-anchor="middle" font-size="10" fill="#1f2430">Execute tool → loop</text>
+
+        <rect x="380" y="130" width="130" height="50" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+        <text x="445" y="150" text-anchor="middle" font-size="11" font-weight="700" fill="#2e7d52">"end_turn"</text>
+        <text x="445" y="167" text-anchor="middle" font-size="10" fill="#1f2430">Show to user → done</text>
+
+        <!-- Arrows -->
+        <line x1="140" y1="95" x2="198" y2="95" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="320" y1="85" x2="378" y2="52" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="320" y1="100" x2="378" y2="148" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+        <!-- Loop back arrow -->
+        <path d="M510 45 Q570 45 570 95 Q570 145 510 155" fill="none" stroke="#c15f3c" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <path d="M510 155 L496 155" fill="none" stroke="#c15f3c" stroke-width="1.5" marker-end="url(#arr2)"/>
+        <text x="580" y="100" font-size="9" fill="#c15f3c" text-anchor="middle">loop</text>
+        <!-- Also loop back to send -->
+        <path d="M80 120 Q80 175 260 175 Q440 175 445 180" fill="none" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4,3"/>
+
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#6b7280"/>
+          </marker>
+          <marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#c15f3c"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+
+    <table>
+      <thead><tr><th>stop_reason</th><th>What happened</th><th>Correct next action</th></tr></thead>
+      <tbody>
+        <tr class="sr-critical"><td><span class="sr-key">"tool_use"</span></td><td>Model generated a tool call block in its response</td><td>Execute the tool(s), append results as a <code>user</code> message, send next request → <strong>continue the loop</strong></td></tr>
+        <tr class="sr-critical"><td><span class="sr-key">"end_turn"</span></td><td>Model finished its answer naturally</td><td>Deliver the response to the user → <strong>loop terminates</strong></td></tr>
+        <tr><td><code>"max_tokens"</code></td><td>Response hit the <code>max_tokens</code> ceiling</td><td>Response is truncated; increase limit or implement continuation; do NOT treat as a complete answer</td></tr>
+        <tr><td><code>"stop_sequence"</code></td><td>One of your stop sequences was matched</td><td>Handle per application logic (e.g. parse partial output up to that token)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>EXAM TIP — tool_use vs. end_turn is the loop gate.</strong> Every agentic architecture question that involves "what happens after a tool call?" is testing whether you know to check <code>stop_reason</code> FIRST. If you see <code>tool_use</code>, execute and continue. If you see <code>end_turn</code>, stop. That logic IS the agent loop.
+    </div>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — Treating <code>max_tokens</code> as a successful completion.</strong> A truncated response is not a valid final answer. An option that says "raise <code>max_tokens</code>" is more correct than one that says "show the output to the user" when <code>stop_reason</code> is <code>max_tokens</code>.
+    </div>
+  </div>
+
+  <h3>5.4 System Prompt Properties &amp; the Keyword-Association Trap</h3>
+  <div class="card">
+    <table>
+      <thead><tr><th>Property</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Location in request</td><td>The <code>system</code> top-level field — NOT inside the <code>messages</code> array</td></tr>
+        <tr><td>Priority</td><td>Higher than user messages; behavioral constraints set here override user requests</td></tr>
+        <tr><td>Scope</td><td>Applies to the entire conversation (all turns)</td></tr>
+        <tr><td>State</td><td>Stateless like everything else — you must include it in every request</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — Keyword-sensitive system prompts create unintended tool associations.</strong> Example: "Always verify the customer before proceeding" causes the model to call <code>get_customer</code> on every user turn — even when the user is asking something unrelated. On the exam, if a question describes unexpected tool overuse, the root cause is almost always an ambiguous system prompt instruction, not a bug in the tool definition itself.
+    </div>
+  </div>
+
+  <h3>5.5 Context Window: Contents &amp; Failure Modes</h3>
+  <div class="card">
+    <p>The context window is finite. It holds everything the model can "see" in a single request:</p>
+    <ul>
+      <li>System prompt</li>
+      <li>Full message history (all turns)</li>
+      <li>Tool definitions</li>
+      <li>Tool call results</li>
+    </ul>
+
+    <table>
+      <thead><tr><th>Failure mode</th><th>What happens</th><th>Correct mitigation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Lost-in-the-middle</strong></td>
+          <td>Model reliably attends to content at the start and end of a long context, but misses details buried in the middle — even when that content is critical</td>
+          <td>Place key facts, constraints, and schemas near the beginning or end of the context; avoid burying them in verbose history</td>
+        </tr>
+        <tr>
+          <td><strong>Tool-result accumulation</strong></td>
+          <td>Each tool call appends its full result to context. If a tool returns 40+ fields but only 5 are relevant, the context fills with noise that crowds out useful information</td>
+          <td>Extract only the fields you need before appending; write tool output parsers that slim results before injecting them into context</td>
+        </tr>
+        <tr>
+          <td><strong>Summarization data loss</strong></td>
+          <td>When compressing conversation history, numeric values, percentages, and exact dates are replaced with vague language ("about", "roughly", "a few months ago")</td>
+          <td>Preserve exact figures in a separate structured scratchpad or extract them before summarizing; never rely on summaries for precision data</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>EXAM TIP — "The report says roughly 23%."</strong> If a question describes an agent whose summarized history now says "roughly" instead of the exact figure, the failure mode is <em>progressive summarization data loss</em> — not a retrieval bug or a tool error.
+    </div>
+  </div>
+
+  <!-- ░░░ SECTION 6: BUILT-IN TOOLS ░░░ -->
+  <h2>6 — Built-in Tools: Selection Guide</h2>
+  <div class="card">
+    <p>Claude Code provides six built-in tools. The exam tests whether you pick the right one for a given task, not whether you know their signatures.</p>
+
+    <table>
+      <thead><tr><th>Task</th><th>Correct tool</th><th>Example / key rule</th></tr></thead>
+      <tbody>
+        <tr><td>Find files by name, extension, or path pattern</td><td><strong>Glob</strong></td><td><code>**/*.test.tsx</code>, <code>src/components/**/*.ts</code> — pattern-based, does NOT read file contents</td></tr>
+        <tr><td>Search within file contents (function name, import, error string)</td><td><strong>Grep</strong></td><td>Find where <code>processRefund</code> is called — reads content, returns matching lines</td></tr>
+        <tr><td>Read a file in full for analysis</td><td><strong>Read</strong></td><td>Load a file once Grep has confirmed it contains what you need</td></tr>
+        <tr><td>Create a brand new file from scratch</td><td><strong>Write</strong></td><td>First-time creation; also the fallback target when Edit fails</td></tr>
+        <tr><td>Precisely modify an existing file</td><td><strong>Edit</strong></td><td>Replaces a unique snippet; <em>fails if the target string is not unique in the file</em></td></tr>
+        <tr><td>Run a shell command</td><td><strong>Bash</strong></td><td>git, npm, test runners, build tools — anything requiring process execution</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — Glob vs. Grep.</strong> "Find all files that import <code>AuthService</code>" → <strong>Grep</strong> (content search). "Find all <code>.ts</code> files under <code>src/auth/</code>" → <strong>Glob</strong> (pattern match on paths). Mixing them up is the most common built-in tool mistake on the exam.
+    </div>
+  </div>
+
+  <h3>6.1 Incremental Investigation Strategy</h3>
+  <div class="card">
+    <p>Do not read all files at once. Build understanding step by step — this is both an efficiency pattern and a frequently tested approach:</p>
+    <pre>
+1. Grep  →  find entry points (function definition, export name)
+2. Read  →  load those files to understand the implementation
+3. Grep  →  find usages (imports, calls, consumers)
+4. Read  →  load consumer files to trace data flow
+5. Repeat until you have a complete picture</pre>
+
+    <div class="callout tip">
+      <strong>EXAM TIP — "Which is the correct first step to explore an unfamiliar codebase?"</strong> The answer is Grep (find entry points), not Read (load files) and not Glob (list files by pattern). You need to locate the relevant code before you can read it meaningfully.
+    </div>
+  </div>
+
+  <h3>6.2 Edit Failure → Read + Write Fallback</h3>
+  <div class="card">
+    <table>
+      <thead><tr><th>Situation</th><th>Correct action</th></tr></thead>
+      <tbody>
+        <tr><td>Edit succeeds (target string is unique in the file)</td><td>Use Edit directly — precise, minimal</td></tr>
+        <tr><td>Edit fails because the target string appears multiple times</td><td>1. Read the full file → 2. Modify content in memory → 3. Write the updated file back</td></tr>
+      </tbody>
+    </table>
+    <div class="callout trap">
+      <strong>COMMON TRAP — "Just use Bash with sed."</strong> On the exam, the correct fallback for a failed Edit is Read + Write — not a shell command via Bash. Bash is for process execution, not for file text manipulation when SDK tools exist.
+    </div>
+  </div>
+
+  <!-- ░░░ KEY FACTS BOX ░░░ -->
+  <h2>Key Facts — Memorize These</h2>
+  <div class="card">
+    <ul class="key-facts">
+      <li><strong>Pass score:</strong> 720 on a 100–1000 scale</li>
+      <li><strong>Question format:</strong> 1 correct of 4 choices</li>
+      <li><strong>Guessing penalty:</strong> None — always answer</li>
+      <li><strong>Scenarios per sitting:</strong> 4 of 8, chosen at random</li>
+      <li><strong>Domain 1 weight:</strong> 27% — the largest single domain</li>
+      <li><strong>Domain weights:</strong> 27 / 18 / 20 / 20 / 15</li>
+      <li><strong>API is stateless:</strong> full history sent every request</li>
+      <li><strong>system field:</strong> outside <code>messages</code> array, highest priority</li>
+      <li><strong>stop_reason "tool_use":</strong> execute tool → continue loop</li>
+      <li><strong>stop_reason "end_turn":</strong> deliver to user → loop done</li>
+      <li><strong>stop_reason "max_tokens":</strong> response truncated, NOT complete</li>
+      <li><strong>Grep = content search; Glob = path pattern search</strong></li>
+      <li><strong>Edit fallback:</strong> Read → modify → Write (not Bash/sed)</li>
+      <li><strong>Lost-in-middle:</strong> put critical facts at start or end of context</li>
+      <li><strong>Summarization risk:</strong> exact numbers become vague — use a scratchpad</li>
+      <li><strong>Fine-tuning = always a distractor</strong> on quality questions</li>
+    </ul>
+  </div>
+
+  <!-- ░░░ FLASHCARDS ░░░ -->
+  <h2>Flashcards</h2>
+
+  <details class="flash">
+    <summary>What is the passing score for the Claude Certified Architect exam, and what does the scale look like?</summary>
+    <div>Passing score is <strong>720</strong> on a <strong>100–1000 scaled</strong> score. It is not a raw percentage — 720/1000 does not mean 72% of questions correct. The scaling adjusts per-sitting difficulty.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Is there a penalty for guessing on the exam?</summary>
+    <div><strong>No guessing penalty.</strong> Every unanswered question scores zero. Always select an answer — even if you must eliminate one distractor and guess from the rest.</div>
+  </details>
+
+  <details class="flash">
+    <summary>How many scenarios are in the exam, and how many appear in one sitting?</summary>
+    <div>There are <strong>8 scenarios</strong> total (6 documented officially + 2 community-reported). Each sitting draws <strong>4 at random</strong>. You cannot predict which 4 appear, so study all 8.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What does "the Messages API is stateless" mean in practice?</summary>
+    <div>The server does not remember prior turns. Every API request must include the <strong>full conversation history</strong> in the <code>messages</code> array. If you omit earlier messages, the model cannot refer to them.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What action should an agent take when it receives stop_reason: "tool_use"?</summary>
+    <div>Execute the requested tool(s), append the result(s) as a <code>tool_result</code> content block inside a <code>user</code> message, and send the next API request. The loop continues until <code>stop_reason</code> is <code>"end_turn"</code>.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What action should an agent take when it receives stop_reason: "end_turn"?</summary>
+    <div>Deliver the response to the user. The agent loop terminates. No more API calls needed for this turn.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is the "lost-in-the-middle" context window failure?</summary>
+    <div>Models attend well to the beginning and end of a long context but miss information buried in the middle. Mitigation: place critical facts, constraints, and schemas at the start or end of the context — never in the middle of long history.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What happens to numeric data during progressive context summarization?</summary>
+    <div>Exact figures — percentages, prices, dates, counts — are replaced with vague approximations like "roughly", "about", or "a few". Preserve precision data in a dedicated scratchpad or structured extract before compressing history.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is the difference between Grep and Glob?</summary>
+    <div><strong>Grep</strong> searches within file contents (text, function names, imports). <strong>Glob</strong> matches file paths by pattern (extension, directory structure). "Find all files importing X" → Grep. "List all .ts files under src/" → Glob.</div>
+  </details>
+
+  <details class="flash">
+    <summary>When does Edit fail, and what is the correct fallback?</summary>
+    <div>Edit fails when the target string appears more than once in the file (non-unique match). Fallback: (1) <strong>Read</strong> the full file, (2) modify the content, (3) <strong>Write</strong> the updated file. Do not use Bash/sed as the fallback.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Where is the system prompt located in a Messages API request?</summary>
+    <div>In the top-level <code>system</code> field — NOT inside the <code>messages</code> array. It takes priority over user messages and applies to the entire conversation.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is the keyword-association trap in system prompts?</summary>
+    <div>Broad behavioral instructions can trigger unintended tool calls. Example: "Always verify the customer first" causes <code>get_customer</code> to be called even for unrelated queries. The fix is to scope the instruction precisely to the situation where it should apply.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What are the 5 exam domains and their weights?</summary>
+    <div>1. Agent Architecture &amp; Orchestration — <strong>27%</strong><br>2. Tool Design &amp; MCP Integration — <strong>18%</strong><br>3. Claude Code Configuration — <strong>20%</strong><br>4. Prompt Engineering &amp; Structured Output — <strong>20%</strong><br>5. Context Management &amp; Reliability — <strong>15%</strong></div>
+  </details>
+
+  <details class="flash">
+    <summary>Name three topics that are explicitly out of scope and likely appear as distractors.</summary>
+    <div>Any three from: fine-tuning, API authentication, streaming, rate limiting, vector databases, computer use (browser/desktop automation), vision/image analysis, Constitutional AI/RLHF, cloud-provider configs, prompt caching internals, tokenization details.</div>
+  </details>
+
+  <!-- ░░░ SELF-QUIZ ░░░ -->
+  <h2>Self-Quiz — 8 Exam-Style Questions</h2>
+  <div class="card">
+    <p style="font-size:.9rem;color:var(--muted)">Select one answer per question, then click <strong>Check answers</strong>.</p>
+
+    <!-- Q1 -->
+    <fieldset class="q" data-answer="c">
+      <legend>Q1. Your agent calls the Claude API and receives a response with <code>stop_reason: "tool_use"</code>. What is the correct next action?</legend>
+      <label><input type="radio" name="q1" value="a"> A. Display the response text to the user — the model has finished its turn.</label>
+      <label><input type="radio" name="q1" value="b"> B. Increase <code>max_tokens</code> and retry the same request.</label>
+      <label><input type="radio" name="q1" value="c"> C. Execute the requested tool(s), append the result(s) as a <code>tool_result</code> block in a new user message, and send the next API request.</label>
+      <label><input type="radio" name="q1" value="d"> D. Save the partial response and wait for the user to confirm before continuing.</label>
+      <div class="expl">
+        <strong>Correct: C.</strong> <code>stop_reason: "tool_use"</code> means the model issued a tool call. The agent must execute the tool, append the result, and continue the loop.<br><br>
+        <strong>A</strong> is wrong — there is no displayable final response yet; the model is mid-turn requesting a tool.<br>
+        <strong>B</strong> is wrong — <code>max_tokens</code> is irrelevant here; the model stopped by choice, not by hitting the limit.<br>
+        <strong>D</strong> is wrong — tool execution is automatic, not user-gated. Pausing here would break the agent loop.
+      </div>
+    </fieldset>
+
+    <!-- Q2 -->
+    <fieldset class="q" data-answer="b">
+      <legend>Q2. A new engineer asks: "Does Claude remember our conversation between API calls?" What is the correct answer?</legend>
+      <label><input type="radio" name="q2" value="a"> A. Yes, Claude maintains a session automatically using the model name and API key as the identifier.</label>
+      <label><input type="radio" name="q2" value="b"> B. No — each API call is independent. The application must include the full conversation history in the <code>messages</code> array on every request.</label>
+      <label><input type="radio" name="q2" value="c"> C. Yes, for up to 10 minutes by default. After that the session expires.</label>
+      <label><input type="radio" name="q2" value="d"> D. No, but you can enable persistence by setting <code>persist_session: true</code> in the request body.</label>
+      <div class="expl">
+        <strong>Correct: B.</strong> The Messages API is fully stateless. State lives in the <code>messages</code> array that the caller provides. No server-side session exists.<br><br>
+        <strong>A</strong> and <strong>C</strong> invent server-side session features that do not exist.<br>
+        <strong>D</strong> invents a <code>persist_session</code> parameter that does not exist in the API.
+      </div>
+    </fieldset>
+
+    <!-- Q3 -->
+    <fieldset class="q" data-answer="a">
+      <legend>Q3. The exam has no guessing penalty. You have 60 seconds left and 3 questions unanswered. What should you do?</legend>
+      <label><input type="radio" name="q3" value="a"> A. Answer all three — even random guesses contribute a positive expected value.</label>
+      <label><input type="radio" name="q3" value="b"> B. Leave them blank; incorrect answers reduce your score.</label>
+      <label><input type="radio" name="q3" value="c"> C. Answer only the ones where you have eliminated at least two options.</label>
+      <label><input type="radio" name="q3" value="d"> D. Flag them and submit — the proctor will grade flagged questions separately.</label>
+      <div class="expl">
+        <strong>Correct: A.</strong> With no guessing penalty, an unanswered question is a guaranteed 0. Any answer — even a pure random guess from 4 options — has a 25% chance of scoring. Expected value is strictly positive.<br><br>
+        <strong>B</strong> is a myth about the penalty that does not apply here.<br>
+        <strong>C</strong> is overly conservative — there is no cost to answering even when you have eliminated zero options.<br>
+        <strong>D</strong> invents a flagged-question grading mechanism that does not exist.
+      </div>
+    </fieldset>
+
+    <!-- Q4 -->
+    <fieldset class="q" data-answer="d">
+      <legend>Q4. A customer support agent starts calling <code>get_customer</code> on every user message — even when the user only asks "what are your office hours?" The system prompt says "Always verify the customer before responding." What is the root cause?</legend>
+      <label><input type="radio" name="q4" value="a"> A. The <code>get_customer</code> tool description is too broad and matches too many queries.</label>
+      <label><input type="radio" name="q4" value="b"> B. The <code>tool_choice</code> parameter is set to <code>"any"</code>, forcing a tool call on every turn.</label>
+      <label><input type="radio" name="q4" value="c"> C. The model is ignoring the system prompt and defaulting to tool use.</label>
+      <label><input type="radio" name="q4" value="d"> D. The system prompt contains a broadly worded instruction that creates an unintended tool association, triggering <code>get_customer</code> even for unrelated queries.</label>
+      <div class="expl">
+        <strong>Correct: D.</strong> "Always verify the customer before responding" is a keyword-sensitive instruction that the model interprets broadly. It calls <code>get_customer</code> regardless of whether the query requires authentication.<br><br>
+        <strong>A</strong> is plausible but secondary — even a perfectly scoped tool description loses to an overriding system prompt instruction.<br>
+        <strong>B</strong> would cause the model to call any tool, not specifically <code>get_customer</code>.<br>
+        <strong>C</strong> is backwards — the model is <em>following</em> the system prompt too literally, not ignoring it.
+      </div>
+    </fieldset>
+
+    <!-- Q5 -->
+    <fieldset class="q" data-answer="c">
+      <legend>Q5. Which domain carries the highest weight in the Claude Certified Architect — Foundations exam?</legend>
+      <label><input type="radio" name="q5" value="a"> A. Tool Design and MCP Integration (18%)</label>
+      <label><input type="radio" name="q5" value="b"> B. Prompt Engineering and Structured Output (20%)</label>
+      <label><input type="radio" name="q5" value="c"> C. Agent Architecture and Orchestration (27%)</label>
+      <label><input type="radio" name="q5" value="d"> D. Claude Code Configuration and Workflows (20%)</label>
+      <div class="expl">
+        <strong>Correct: C.</strong> Domain 1 (Agent Architecture and Orchestration) is 27% — more than a quarter of the exam and the single largest domain.<br><br>
+        <strong>B</strong> and <strong>D</strong> are tied at 20% — the second-largest group. <strong>A</strong> is the smallest domain at 18%.
+      </div>
+    </fieldset>
+
+    <!-- Q6 -->
+    <fieldset class="q" data-answer="b">
+      <legend>Q6. You need to find every file in the <code>src/</code> directory that imports <code>UserRepository</code>. Which built-in tool is correct?</legend>
+      <label><input type="radio" name="q6" value="a"> A. Glob — search for the pattern <code>src/**/*UserRepository*</code></label>
+      <label><input type="radio" name="q6" value="b"> B. Grep — search file contents for the string <code>UserRepository</code></label>
+      <label><input type="radio" name="q6" value="c"> C. Read — load each file in <code>src/</code> and scan for the import</label>
+      <label><input type="radio" name="q6" value="d"> D. Bash — run <code>find src/ -name "*.ts"</code> and pipe to grep</label>
+      <div class="expl">
+        <strong>Correct: B.</strong> You are searching <em>within file contents</em> for a string — that is exactly what Grep does.<br><br>
+        <strong>A</strong> is wrong — Glob matches file paths by pattern. It would find files named <code>UserRepository.ts</code>, not files that import it.<br>
+        <strong>C</strong> is wrong — Reading every file is inefficient; Grep is purpose-built for this.<br>
+        <strong>D</strong> is wrong — Bash is valid for process execution, but when a native SDK tool exists (Grep), the exam expects you to use it.
+      </div>
+    </fieldset>
+
+    <!-- Q7 -->
+    <fieldset class="q" data-answer="a">
+      <legend>Q7. An Edit tool call fails because the target text snippet appears three times in the file. What is the correct recovery action?</legend>
+      <label><input type="radio" name="q7" value="a"> A. Read the full file, modify the content to make the target unique or apply the change directly, then Write the updated file.</label>
+      <label><input type="radio" name="q7" value="b"> B. Use Bash with a sed command to replace the target string across all occurrences.</label>
+      <label><input type="radio" name="q7" value="c"> C. Use Grep to locate the exact line number, then retry Edit with a line-number parameter.</label>
+      <label><input type="radio" name="q7" value="d"> D. Abort the operation and ask the user to make the change manually.</label>
+      <div class="expl">
+        <strong>Correct: A.</strong> The official fallback for a non-unique Edit is Read → modify → Write. This is the documented pattern in Guide Ch. 13.<br><br>
+        <strong>B</strong> is wrong — while Bash/sed could work technically, the exam expects the native SDK pattern (Read + Write), not shell text manipulation.<br>
+        <strong>C</strong> is wrong — Edit does not accept a line-number parameter; uniqueness is determined by the text string itself.<br>
+        <strong>D</strong> is wrong — aborting is not the correct answer when a well-defined programmatic fallback exists.
+      </div>
+    </fieldset>
+
+    <!-- Q8 -->
+    <fieldset class="q" data-answer="d">
+      <legend>Q8. A multi-agent research pipeline produces a final report that says "revenue increased by roughly 20%" — but the source document stated exactly 19.3%. What context window failure mode caused this?</legend>
+      <label><input type="radio" name="q8" value="a"> A. Lost-in-the-middle — the 19.3% figure was positioned in the middle of a long context and the model skipped it.</label>
+      <label><input type="radio" name="q8" value="b"> B. Tool-result accumulation — the tool that retrieved the financial data returned too many fields, drowning out the revenue figure.</label>
+      <label><input type="radio" name="q8" value="c"> C. Context window overflow — the context exceeded the maximum tokens, causing truncation of the financial section.</label>
+      <label><input type="radio" name="q8" value="d"> D. Progressive summarization data loss — the exact figure (19.3%) was replaced with a rounded approximation ("roughly 20%") during history compression.</label>
+      <div class="expl">
+        <strong>Correct: D.</strong> The symptom is precise numeric data becoming vague ("roughly") — the canonical signature of progressive summarization. When history is compressed, numbers, percentages, and dates are the first to be approximated.<br><br>
+        <strong>A</strong> is wrong — lost-in-the-middle causes the model to <em>miss</em> the information entirely, not to report it approximately.<br>
+        <strong>B</strong> is wrong — tool-result accumulation causes context pollution, not numeric rounding in summaries.<br>
+        <strong>C</strong> is wrong — overflow would truncate the response abruptly; it would not produce a confident but imprecise figure.
+      </div>
+    </fieldset>
+
+    <button id="check-btn" type="button">Check answers</button>
+    <div id="score-box" class="score-box" style="display:none"></div>
+  </div>
+
+  <!-- ░░░ FOOTER NAV ░░░ -->
+  <div class="footer-nav">
+    <span></span>
+    <span class="day-indicator">Day 1 of 10</span>
+    <a href="day-02.html">Day 2 → MCP &amp; Tool Design</a>
+  </div>
+
+</div><!-- /.wrap -->
+
+<script>
+(function(){
+  var btn = document.getElementById('check-btn');
+  var scoreBox = document.getElementById('score-box');
+  btn.addEventListener('click', function(){
+    var questions = document.querySelectorAll('fieldset.q');
+    var correct = 0;
+    var total = questions.length;
+    questions.forEach(function(fs){
+      var answer = fs.getAttribute('data-answer');
+      var name = fs.querySelector('input[type=radio]').name;
+      var selected = fs.querySelector('input[name="'+name+'"]:checked');
+      var expl = fs.querySelector('.expl');
+      expl.style.display = 'block';
+      fs.classList.remove('correct','incorrect');
+      if(selected && selected.value === answer){
+        fs.classList.add('correct');
+        correct++;
+      } else {
+        fs.classList.add('incorrect');
+      }
+    });
+    var pct = Math.round(correct/total*100);
+    var verdict = pct >= 80
+      ? '&#10003; Exam-ready for this topic!'
+      : 'Review the sections with missed questions before moving on.';
+    scoreBox.style.display = 'block';
+    scoreBox.innerHTML = 'Score: <span style="color:var(--accent)">' + correct + ' / ' + total + '</span> (' + pct + '%) &nbsp;—&nbsp; ' + verdict;
+    btn.style.display = 'none';
+  });
+})();
+</script>
+
+</body>
+</html>

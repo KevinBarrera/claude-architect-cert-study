@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 4 — MCP Integration &amp; Error Handling | Claude Certified Architect</title>
+<style>
+:root{
+  --bg:#f7f5f2; --surface:#ffffff; --ink:#1f2430; --muted:#6b7280;
+  --accent:#c15f3c; --accent-soft:#f6e3da; --ok:#2e7d52; --warn:#b45309;
+  --danger:#b3403a; --code-bg:#23272e; --border:#e5e0d8;
+}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:18px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:.88rem}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.93rem}
+th{background:var(--accent-soft);text-align:left}
+th,td{border:1px solid var(--border);padding:8px 12px;vertical-align:top}
+.callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+.callout.tip{border-color:var(--ok);background:#edf6f0}
+.callout.trap{border-color:var(--danger);background:#faeeed}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:600;margin-right:6px}
+details.flash{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin:10px 0}
+details.flash summary{cursor:pointer;font-weight:600}
+details.flash[open] summary{margin-bottom:8px}
+details.flash div{color:var(--ink);padding-top:4px}
+
+/* header */
+.site-header{background:#23272e;color:#fff;padding:18px 24px}
+.site-header .day-label{color:var(--accent);font-weight:700;font-size:1.05rem}
+.site-header h1{margin:4px 0 0;font-size:1.35rem;font-weight:700}
+.header-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.time-badge{background:rgba(255,255,255,.12);color:#fff;border-radius:999px;
+  padding:2px 12px;font-size:.8rem;font-weight:600}
+.domain-badge{background:rgba(193,95,60,.25);color:#f6b49a;border-radius:999px;
+  padding:2px 12px;font-size:.8rem;font-weight:600}
+
+/* progress strip */
+.progress-strip{display:flex;gap:4px;padding:14px 20px;background:var(--surface);
+  border-bottom:1px solid var(--border)}
+.progress-strip .seg{flex:1;height:8px;border-radius:4px;background:var(--border)}
+.progress-strip .seg.done{background:var(--accent)}
+
+/* objectives */
+.obj-list{padding-left:0;list-style:none;margin:0}
+.obj-list li{padding:6px 0 6px 24px;position:relative}
+.obj-list li::before{content:"→";position:absolute;left:0;color:var(--accent);font-weight:700}
+
+/* quiz */
+fieldset.q{border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin:14px 0;background:var(--surface)}
+fieldset.q legend{font-weight:600;padding:0 6px;color:var(--ink)}
+.q label{display:block;padding:5px 0;cursor:pointer}
+.q label:hover{color:var(--accent)}
+.expl{display:none;margin-top:10px;padding:10px 14px;border-radius:8px;
+  background:#f0f4ff;border-left:4px solid #4f75c4;font-size:.9rem;line-height:1.5}
+fieldset.q.correct{border-color:var(--ok);background:#f0faf5}
+fieldset.q.wrong{border-color:var(--danger);background:#fff5f5}
+.check-btn{background:var(--accent);color:#fff;border:none;padding:10px 28px;
+  border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;margin-top:8px}
+.check-btn:hover{opacity:.88}
+#score-box{margin-top:16px;padding:14px 18px;border-radius:10px;font-weight:700;font-size:1.05rem}
+
+/* side-by-side code comparison */
+.code-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.code-compare .code-label{font-size:.8rem;font-weight:700;margin-bottom:4px;padding:3px 8px;
+  border-radius:4px 4px 0 0;display:inline-block}
+.label-good{background:#d1fae5;color:var(--ok)}
+.label-bad{background:#fee2e2;color:var(--danger)}
+@media(max-width:640px){.code-compare{grid-template-columns:1fr}}
+
+/* MCP diagram */
+.mcp-diagram{text-align:center;margin:18px 0}
+
+/* key facts */
+.key-facts{padding-left:1.2em;margin:.5em 0}
+.key-facts li{margin:4px 0}
+
+/* footer nav */
+.footer-nav{display:flex;justify-content:space-between;align-items:center;
+  padding:20px 0 0;margin-top:32px;border-top:1px solid var(--border);font-size:.9rem}
+.footer-nav a{color:var(--accent);text-decoration:none;font-weight:600}
+.footer-nav a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header class="site-header">
+  <div class="day-label">Day 4 of 10</div>
+  <h1>MCP Integration &amp; Error Handling</h1>
+  <div class="header-meta">
+    <span class="time-badge">~2.5 h</span>
+    <span class="domain-badge">Domain 2 · 18%</span>
+    <span class="domain-badge">Domain 5 · 15%</span>
+    <span style="color:rgba(255,255,255,.5);font-size:.8rem">Claude Certified Architect – Foundations</span>
+  </div>
+</header>
+
+<!-- ═══ PROGRESS STRIP ═══ -->
+<div class="progress-strip">
+  <div class="seg done"></div>
+  <div class="seg done"></div>
+  <div class="seg done"></div>
+  <div class="seg done"></div>
+  <div class="seg"></div>
+  <div class="seg"></div>
+  <div class="seg"></div>
+  <div class="seg"></div>
+  <div class="seg"></div>
+  <div class="seg"></div>
+</div>
+
+<div class="wrap">
+
+<!-- ═══ LEARNING OBJECTIVES ═══ -->
+<div class="card">
+  <h2 style="margin-top:0">Learning Objectives</h2>
+  <ul class="obj-list">
+    <li>Distinguish the three MCP primitive types (Tools, Resources, Prompts) and know when each reduces agent overhead.</li>
+    <li>Decide when to use project <code>.mcp.json</code> vs user <code>~/.claude.json</code> and explain why tokens are never committed.</li>
+    <li>Diagnose a generic error response and rewrite it as a structured error with actionable recovery metadata.</li>
+    <li>Classify any error into the correct category (transient / validation / business / permission) and choose the right agent action.</li>
+    <li>Differentiate an access failure (retry decision needed) from a valid empty result (successful query, zero matches).</li>
+    <li>Apply the local-recovery-then-propagate pattern and explain why infinite retries inside a subagent are an anti-pattern.</li>
+    <li>Annotate synthesis output with FULL / PARTIAL coverage sections to achieve graceful degradation with transparency.</li>
+  </ul>
+</div>
+
+<!-- ═══ SECTION 1: MCP PRIMITIVES DIAGRAM ═══ -->
+<div class="card">
+  <h2>1. The MCP Primitive Map</h2>
+  <p>Every MCP server exposes up to three primitive types. Understanding which one to reach for — and why — is Domain 2's foundation.</p>
+
+  <!-- SVG diagram -->
+  <div class="mcp-diagram">
+    <svg width="720" height="230" viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto">
+      <!-- MCP Server box -->
+      <rect x="280" y="10" width="160" height="50" rx="10" fill="#23272e" stroke="#c15f3c" stroke-width="2"/>
+      <text x="360" y="30" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#fff" font-weight="bold">MCP Server</text>
+      <text x="360" y="48" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#9ca3af">auto-discovers on connect</text>
+
+      <!-- Arrow down-left to Tools -->
+      <line x1="310" y1="60" x2="140" y2="130" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+      <!-- Arrow down-center to Resources -->
+      <line x1="360" y1="60" x2="360" y2="130" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+      <!-- Arrow down-right to Prompts -->
+      <line x1="410" y1="60" x2="580" y2="130" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- Tools box -->
+      <rect x="40" y="130" width="200" height="80" rx="10" fill="#f6e3da" stroke="#c15f3c" stroke-width="1.5"/>
+      <text x="140" y="152" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#c15f3c" font-weight="bold">Tools</text>
+      <text x="140" y="170" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#1f2430">Actions the agent CALLS</text>
+      <text x="140" y="186" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#6b7280">CRUD, API calls,</text>
+      <text x="140" y="200" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#6b7280">command execution</text>
+
+      <!-- Resources box -->
+      <rect x="260" y="130" width="200" height="80" rx="10" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+      <text x="360" y="152" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#2e7d52" font-weight="bold">Resources</text>
+      <text x="360" y="170" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#1f2430">Context the agent READS</text>
+      <text x="360" y="186" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#6b7280">DB schemas, catalogs,</text>
+      <text x="360" y="200" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#6b7280">docs — the "map"</text>
+
+      <!-- Prompts box -->
+      <rect x="480" y="130" width="200" height="80" rx="10" fill="#f0f4ff" stroke="#4f75c4" stroke-width="1.5"/>
+      <text x="580" y="152" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#4f75c4" font-weight="bold">Prompts</text>
+      <text x="580" y="170" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#1f2430">Templates the agent INVOKES</text>
+      <text x="580" y="186" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#6b7280">Predefined task patterns,</text>
+      <text x="580" y="200" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#6b7280">reusable instructions</text>
+
+      <!-- "Available simultaneously" label -->
+      <text x="360" y="225" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#b45309" font-weight="600">All tools from all connected servers are discovered automatically and available simultaneously.</text>
+
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#6b7280"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="callout tip">
+    <strong>EXAM TIP — Resources eliminate exploratory tool calls.</strong> Instead of having the agent call a search tool to "figure out what data exists," a Resource gives the agent a ready-made map (catalog, schema, doc index). This reduces latency, token cost, and the chance of misrouted tool calls. When a question asks how to reduce exploratory calls, Resources are the answer.
+  </div>
+
+  <h3>Quick-reference: Which primitive?</h3>
+  <table>
+    <thead>
+      <tr><th>You want the agent to…</th><th>Use</th><th>Example</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Do something (write, update, call API)</td><td><strong>Tool</strong></td><td><code>create_issue</code>, <code>send_email</code></td></tr>
+      <tr><td>Know what data exists before acting</td><td><strong>Resource</strong></td><td>DB schema catalog, project task list</td></tr>
+      <tr><td>Invoke a reusable task pattern</td><td><strong>Prompt</strong></td><td>Triage template, summarization template</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══ SECTION 2: CONFIGURATION SCOPING ═══ -->
+<div class="card">
+  <h2>2. Configuration Scoping: <code>.mcp.json</code> vs <code>~/.claude.json</code></h2>
+  <p>The exam tests whether you know <em>where</em> to put a server config and <em>why</em>. The rule is simple: shared work goes in the project; personal experiments stay in home.</p>
+
+  <table>
+    <thead>
+      <tr><th>Attribute</th><th><code>.mcp.json</code> (project root)</th><th><code>~/.claude.json</code> (user home)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Location</td><td>Repo root — <em>same directory as the code</em></td><td>User's home directory</td></tr>
+      <tr><td>Version-controlled?</td><td>Yes — committed and shared with the team</td><td>No — local only, never committed</td></tr>
+      <tr><td>Who sees it?</td><td>All project contributors</td><td>Only that user</td></tr>
+      <tr><td>Secret handling</td><td>Use <code>${GITHUB_TOKEN}</code> — the <em>variable name</em> is committed, never the value. Document the variable in the README.</td><td>Can store credentials locally (still avoid plaintext tokens)</td></tr>
+      <tr><td>Best for</td><td>Standard team integrations (GitHub, Jira, Slack)</td><td>Personal experiments, testing new servers</td></tr>
+      <tr><td>Server choice rule</td><td>Prefer community MCP servers for standard integrations</td><td>Use custom servers only for unique team workflows</td></tr>
+    </tbody>
+  </table>
+
+  <p>Example project config (note: <em>variable reference</em>, not the actual token):</p>
+  <pre>{
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_TOKEN": "${GITHUB_TOKEN}"
+      }
+    }
+  }
+}</pre>
+
+  <div class="callout tip">
+    <strong>EXAM TIP — Env-var substitution pattern.</strong> <code>${GITHUB_TOKEN}</code> in <code>.mcp.json</code> means the config file itself is safe to commit. The actual token lives only in the developer's shell environment (or CI secrets). If a question asks "how do you share MCP config without committing credentials?", this is the answer.
+  </div>
+
+  <div class="callout trap">
+    <strong>COMMON TRAP — Mixing scopes.</strong> Putting personal-only servers in <code>.mcp.json</code> forces those servers on all teammates. Putting team-shared servers only in <code>~/.claude.json</code> means new developers don't get them. Each scope has one job.
+  </div>
+</div>
+
+<!-- ═══ SECTION 3: isError FLAG — STRUCTURED vs GENERIC ═══ -->
+<div class="card">
+  <h2>3. The <code>isError</code> Flag: Structured vs Generic</h2>
+  <p>When an MCP tool fails, it sets <code>isError: true</code>. The <em>content</em> of that error determines whether the agent can make a smart recovery decision — or is completely paralyzed.</p>
+
+  <div class="code-compare">
+    <div>
+      <div class="code-label label-good">GOOD — structured error</div>
+      <pre style="border-radius:0 10px 10px 10px">{
+  "isError": true,
+  "content": {
+    "errorCategory": "transient",
+    "isRetryable": true,
+    "message": "Timeout calling orders API",
+    "attempted_query": "order_id=12345",
+    "partial_results": null
+  }
+}</pre>
+      <p style="font-size:.88rem;color:var(--ok)">Agent knows: category is transient → retry with backoff. Query was order_id=12345 → retry same query. No partial data to salvage.</p>
+    </div>
+    <div>
+      <div class="code-label label-bad">BAD — generic error (anti-pattern)</div>
+      <pre style="border-radius:0 10px 10px 10px">{
+  "isError": true,
+  "content": "Operation failed"
+}</pre>
+      <p style="font-size:.88rem;color:var(--danger)">Agent knows: something failed. Should it retry? Change the query? Escalate? Return partial data? <strong>Impossible to decide.</strong> Recovery is guesswork.</p>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <strong>EXAM TIP — Three questions a structured error must answer:</strong><br>
+    (1) <em>Can I retry?</em> → <code>isRetryable</code> field<br>
+    (2) <em>What exactly did I try?</em> → <code>attempted_query</code> field<br>
+    (3) <em>Did I get anything useful before it failed?</em> → <code>partial_results</code> field<br>
+    A response missing any of these forces the coordinator to guess.
+  </div>
+</div>
+
+<!-- ═══ SECTION 4: ERROR CATEGORY TABLE ═══ -->
+<div class="card">
+  <h2>4. Error Category Table — High-Yield Memorization</h2>
+  <p>This table appears on the exam in multiple forms. Commit the <em>agent action</em> column — that's what questions test.</p>
+
+  <table>
+    <thead>
+      <tr><th>Category</th><th>Typical examples</th><th>Retryable?</th><th>Correct agent action</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Transient</strong></td>
+        <td>Timeout, HTTP 503, network failure</td>
+        <td style="color:var(--ok);font-weight:600">Yes</td>
+        <td>Retry with <strong>exponential backoff</strong>. After 1–2 local retries, propagate to coordinator.</td>
+      </tr>
+      <tr>
+        <td><strong>Validation</strong></td>
+        <td>Invalid input format, missing required field, bad query syntax</td>
+        <td style="color:var(--warn);font-weight:600">No — fix input first</td>
+        <td><strong>Modify the request</strong> (correct the format or fill missing fields), then retry.</td>
+      </tr>
+      <tr>
+        <td><strong>Business</strong></td>
+        <td>Policy violation, spending threshold exceeded, operation not permitted by rules</td>
+        <td style="color:var(--danger);font-weight:600">No</td>
+        <td><strong>Explain the violation</strong> to the user and propose a valid alternative. Do not retry.</td>
+      </tr>
+      <tr>
+        <td><strong>Permission</strong></td>
+        <td>Access denied, insufficient credentials, unauthorized</td>
+        <td style="color:var(--danger);font-weight:600">No</td>
+        <td><strong>Escalate</strong> — the agent cannot resolve this; a human or privileged role must act.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <strong>EXAM TIP — Retryable vs non-retryable is the key split.</strong> Only transient errors are truly retryable without changing anything. Validation errors <em>can</em> be retried but only after fixing the input — they are not "retryable" in the same sense. Business and permission errors must never be retried blindly.
+  </div>
+</div>
+
+<!-- ═══ SECTION 5: ANTI-PATTERNS TABLE ═══ -->
+<div class="card">
+  <h2>5. Error-Handling Anti-Patterns</h2>
+  <p>These four patterns represent what the exam asks you to identify and fix.</p>
+
+  <table>
+    <thead>
+      <tr><th>Anti-pattern</th><th>Why it breaks things</th><th>Correct approach</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Generic error status</strong><br><small>"search unavailable"</small></td>
+        <td>Coordinator cannot determine whether to retry, change query, escalate, or skip. Recovery is guesswork.</td>
+        <td>Return <code>errorCategory</code>, <code>isRetryable</code>, <code>attempted_query</code>, <code>partial_results</code>, and suggested alternative approaches.</td>
+      </tr>
+      <tr>
+        <td><strong>Silent suppression</strong><br><small>Empty result returned as success</small></td>
+        <td>Coordinator believes the query succeeded with zero matches. It cannot distinguish "no data exists" from "the tool failed." The gap goes undetected in the final output.</td>
+        <td>Explicitly signal failure with <code>isError: true</code>. Use the CRITICAL distinction below to separate failure from genuine empty results.</td>
+      </tr>
+      <tr>
+        <td><strong>Aborting on single failure</strong><br><small>One subagent times out → whole workflow stops</small></td>
+        <td>All completed work by other subagents is discarded. The user gets nothing instead of a partial, annotated result.</td>
+        <td>Continue with partial results. Annotate the gap in the synthesis output (PARTIAL COVERAGE section). Let the coordinator decide whether to retry.</td>
+      </tr>
+      <tr>
+        <td><strong>Infinite retries inside subagent</strong><br><small>Subagent loops on transient error indefinitely</small></td>
+        <td>Wastes resources, increases latency, and prevents the coordinator from making an informed retry-or-abandon decision.</td>
+        <td><strong>Local recovery</strong>: 1–2 retries for transient errors. Then <strong>propagate</strong> structured context (failure type, query, partial results, alternatives, coverage impact) to the coordinator.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout trap">
+    <strong>COMMON TRAP — "Dedicated error-handling agent".</strong> The exam may offer "add a dedicated error-handling agent to the pipeline" as a fix. This is over-engineering and a distractor. Error context belongs in the subagent's response structure, not in a separate agent layer. Similarly, "coordinator pre-validates all input documents before dispatching" shifts work to the coordinator unnecessarily and does not scale.
+  </div>
+</div>
+
+<!-- ═══ SECTION 6: CRITICAL DISTINCTION ═══ -->
+<div class="card">
+  <h2>6. The Critical Distinction the Exam Loves</h2>
+
+  <table>
+    <thead>
+      <tr><th>Situation</th><th>What it means</th><th>Correct agent signal</th><th>Is retry needed?</th></tr>
+    </thead>
+    <tbody>
+      <tr style="background:#faeeed">
+        <td><strong>Access failure</strong><br>Timeout, 503, network error</td>
+        <td>The tool could not reach the data source. We do not know what the result would have been.</td>
+        <td><code>isError: true</code>, <code>errorCategory: "transient"</code>, <code>isRetryable: true</code></td>
+        <td><strong>Yes</strong> — a retry decision is required</td>
+      </tr>
+      <tr style="background:#edf6f0">
+        <td><strong>Valid empty result</strong><br>"0 results found"</td>
+        <td>The tool reached the data source successfully. The query ran. There are simply no matching records.</td>
+        <td><code>isError: false</code>; return empty array with a clear message: "Query succeeded, 0 results"</td>
+        <td><strong>No</strong> — this is an informative finding, not a failure</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <strong>EXAM TIP — This distinction is tested directly.</strong> A question will describe a search returning no results and ask whether the subagent should set <code>isError: true</code>. If the underlying query <em>executed</em>, the answer is no — zero results is a valid, informative outcome. Only set <code>isError</code> when the tool itself could not complete the operation.
+  </div>
+</div>
+
+<!-- ═══ SECTION 7: COVERAGE ANNOTATIONS ═══ -->
+<div class="card">
+  <h2>7. Coverage Annotations — Graceful Degradation with Transparency</h2>
+  <p>When a subagent partially fails, the coordinator should not silently omit the section or pretend it succeeded. Instead, annotate the synthesis output so readers know exactly what is well-supported and where gaps exist.</p>
+
+  <pre>## Report: AI Impact on Creative Industries
+
+### Visual Art (FULL COVERAGE)
+[Research results with full citations]
+
+### Music (PARTIAL COVERAGE — search agent timeout)
+[Partial results from 1 of 3 sources]
+⚠️ Note: coverage is limited due to a timeout in the search agent.
+      Attempted query: "AI impact on music industry 2024"
+      Alternative: try "AI music composition tools" for a narrower search.
+
+### Literature (FULL COVERAGE)
+[Research results with full citations]</pre>
+
+  <p>This pattern achieves three things simultaneously: the output is still useful (partial results included), failures are visible (no silent suppression), and the coordinator signals what the user should do if they need better coverage.</p>
+
+  <div class="callout tip">
+    <strong>EXAM TIP — "Graceful degradation" = partial results + visible annotation.</strong> The exam may present options: (A) fail the whole report, (B) silently skip the section, (C) return partial results with PARTIAL COVERAGE annotation, (D) return partial results marked as FULL COVERAGE. The answer is always C.
+  </div>
+</div>
+
+<!-- ═══ SECTION 8: STRUCTURED SUBAGENT ERROR PAYLOAD ═══ -->
+<div class="card">
+  <h2>8. What a Complete Subagent Error Response Looks Like</h2>
+  <p>After 1–2 local retries fail, the subagent propagates this to the coordinator. Each field enables a specific recovery decision.</p>
+
+  <pre>{
+  "status": "partial_failure",
+  "failure_type": "timeout",              // → transient, retryable
+  "attempted_query": "AI impact 2024",    // → coordinator can retry exact query or modify it
+  "partial_results": [
+    {"title": "AI Report", "relevance": 0.8}
+  ],                                       // → coordinator can use these even if retry fails
+  "alternative_approaches": [
+    "Try narrower query: 'AI music tools 2024'",
+    "Use alternative data source: internal DB"
+  ],                                       // → coordinator has options if retry also fails
+  "coverage_impact": "Section not covered: AI in music production"
+  // → coordinator knows exactly what is missing in the synthesis
+}</pre>
+
+  <p>The coordinator's decision tree with this information:</p>
+  <table>
+    <thead>
+      <tr><th>Coordinator option</th><th>When to choose it</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Retry with same query</td><td>Failure was transient and deadline allows it</td></tr>
+      <tr><td>Retry with modified query</td><td>Partial results suggest the original query was too broad</td></tr>
+      <tr><td>Delegate to different subagent</td><td>Alternative source available</td></tr>
+      <tr><td>Continue with partial results + annotation</td><td>Deadline is tight; partial coverage is acceptable</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══ KEY FACTS BOX ═══ -->
+<div class="card" style="border-left:4px solid var(--accent)">
+  <h2 style="margin-top:0">Key Facts — Memorize These</h2>
+  <ul class="key-facts">
+    <li>MCP primitives: <strong>Tools</strong> (actions), <strong>Resources</strong> (readable context = "map"), <strong>Prompts</strong> (templates).</li>
+    <li>All tools from all connected servers are <strong>discovered automatically and available simultaneously</strong>.</li>
+    <li>Project config: <code><strong>.mcp.json</strong></code> at repo root — version-controlled, team-shared.</li>
+    <li>User config: <code><strong>~/.claude.json</strong></code> — personal, never committed.</li>
+    <li>Secret pattern: <code>${GITHUB_TOKEN}</code> in <code>.mcp.json</code> — commit the <em>variable reference</em>, never the token value.</li>
+    <li>Prefer <strong>community MCP servers</strong> for standard integrations (GitHub, Jira, Slack); custom servers only for unique workflows.</li>
+    <li>Error categories: <strong>transient</strong> (retry), <strong>validation</strong> (fix input then retry), <strong>business</strong> (explain + alternative), <strong>permission</strong> (escalate).</li>
+    <li>Local recovery: <strong>1–2 retries max</strong> inside a subagent for transient errors, then propagate structured context.</li>
+    <li>Timeout ≠ zero results: timeout → <code>isError: true</code>, retryable; zero results → <code>isError: false</code>, valid finding.</li>
+    <li>Structured error must include: <code>errorCategory</code>, <code>isRetryable</code>, <code>attempted_query</code>, <code>partial_results</code>.</li>
+    <li>Propagated error context: failure type + attempted query + partial results + alternative approaches + coverage impact.</li>
+    <li>Synthesis annotation: <strong>FULL COVERAGE</strong> vs <strong>PARTIAL COVERAGE — [reason]</strong> = graceful degradation.</li>
+    <li>"Dedicated error-handling agent" = over-engineering distractor on the exam.</li>
+    <li>Silent suppression (empty result = success) = anti-pattern that hides failures from the coordinator.</li>
+  </ul>
+</div>
+
+<!-- ═══ FLASHCARDS ═══ -->
+<div class="card">
+  <h2>Flashcards</h2>
+
+  <details class="flash">
+    <summary>What are the three MCP primitive types and what does each one do?</summary>
+    <div><strong>Tools</strong> — functions the agent calls to take actions (CRUD, API calls, commands). <strong>Resources</strong> — data the agent reads for context without taking actions (schemas, catalogs, docs — the "map"). <strong>Prompts</strong> — predefined prompt templates for common task patterns.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Why do Resources reduce exploratory tool calls?</summary>
+    <div>A Resource gives the agent an immediate "map" of what data exists (e.g., a full DB schema or task catalog). Without Resources, the agent must call Tools iteratively to discover what data is available — extra round-trips that cost latency and tokens.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is the difference between <code>.mcp.json</code> and <code>~/.claude.json</code>?</summary>
+    <div><code>.mcp.json</code> is at the project root, committed to version control, and shared with all team members. <code>~/.claude.json</code> is in the user's home directory, personal, and never shared via version control. Use the project config for team integrations; use the user config for personal/experimental servers.</div>
+  </details>
+
+  <details class="flash">
+    <summary>How do you share an MCP server config that uses a GitHub token without committing the token?</summary>
+    <div>Use environment variable substitution in <code>.mcp.json</code>: set <code>"GITHUB_TOKEN": "${GITHUB_TOKEN}"</code>. The variable <em>name</em> is committed; the <em>value</em> lives only in the developer's shell environment or CI secrets. Document the required variable in the project README.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What three fields make an MCP error response actionable vs generic?</summary>
+    <div><code>errorCategory</code> (transient / validation / business / permission), <code>isRetryable</code> (boolean), and <code>attempted_query</code> (what was tried). Including <code>partial_results</code> is also critical when some data was retrieved before the failure.</div>
+  </details>
+
+  <details class="flash">
+    <summary>A subagent gets HTTP 503 on its first try. What is the correct sequence of actions?</summary>
+    <div>1. Classify as <strong>transient</strong> (HTTP 503 = service temporarily unavailable, retryable). 2. Retry 1–2 times with exponential backoff <em>locally</em>. 3. If retries fail, propagate a structured error to the coordinator with failure type, attempted query, any partial results, alternative approaches, and coverage impact.</div>
+  </details>
+
+  <details class="flash">
+    <summary>A subagent returns an empty array. Should <code>isError</code> be true or false?</summary>
+    <div><strong>False.</strong> An empty array means the query executed successfully and found zero matching records. This is a valid, informative finding — not a tool failure. <code>isError: true</code> is only correct when the tool itself could not complete the operation (e.g., timeout, network failure).</div>
+  </details>
+
+  <details class="flash">
+    <summary>A subagent cannot access a resource due to "Access denied." What error category, and what is the agent action?</summary>
+    <div>Category: <strong>Permission</strong>. Action: <strong>Escalate</strong> — the subagent cannot resolve this itself. A human or a privileged role must grant access. Do not retry.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is the "silent suppression" anti-pattern and why is it dangerous?</summary>
+    <div>Silent suppression means returning an empty result and marking it as success when in fact the tool failed. The coordinator then believes the query ran with zero matches — it cannot tell that a failure occurred. Gaps go undetected in the final synthesis output.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Why is "abort the whole workflow on one subagent failure" an anti-pattern?</summary>
+    <div>It discards all work completed by other subagents. The correct approach is to continue with partial results, annotate the affected section with PARTIAL COVERAGE, and let the coordinator decide whether to retry or accept the gap.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What does a PARTIAL COVERAGE annotation tell the reader?</summary>
+    <div>It signals that the section's data comes from an incomplete source — typically because a subagent timed out, a source was unavailable, or only some of the intended queries ran. The annotation includes what was attempted and what is missing, enabling the user to decide if they need to re-run or supplement the search.</div>
+  </details>
+
+  <details class="flash">
+    <summary>When should you build a custom MCP server vs using a community server?</summary>
+    <div>Use a <strong>community MCP server</strong> for standard integrations (GitHub, Jira, Slack, etc.) — they are maintained, tested, and familiar. Build a <strong>custom server</strong> only for unique, team-specific workflows that no existing community server covers.</div>
+  </details>
+
+  <details class="flash">
+    <summary>A business-rule violation error returns from an MCP tool. The subagent retries three times. What is wrong?</summary>
+    <div>Business errors are <strong>not retryable</strong> — retrying does not change the business rule. The correct action is to set <code>isRetryable: false</code>, explain the violation clearly to the user, and propose a valid alternative. Retrying wastes resources and produces the same result every time.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What five fields should a propagated subagent error include?</summary>
+    <div>1. <code>failure_type</code> (timeout, access denied, etc.), 2. <code>attempted_query</code>, 3. <code>partial_results</code> (whatever was retrieved before failure), 4. <code>alternative_approaches</code> (suggestions for the coordinator), 5. <code>coverage_impact</code> (what section or data is now missing from the synthesis).</div>
+  </details>
+</div>
+
+<!-- ═══ SELF-QUIZ ═══ -->
+<div class="card">
+  <h2>Self-Quiz — 8 Questions</h2>
+  <p style="color:var(--muted);font-size:.9rem">Select one answer per question, then click <strong>Check answers</strong>.</p>
+
+  <!-- Q1 -->
+  <fieldset class="q" data-answer="b" id="q1">
+    <legend>Q1. Your team wants to share an MCP server configuration that connects to GitHub. Every developer needs it, and the repo is on GitHub itself. Where should the configuration live?</legend>
+    <label><input type="radio" name="q1" value="a"> A. <code>~/.claude.json</code> on each developer's machine so credentials are never in the repo.</label>
+    <label><input type="radio" name="q1" value="b"> B. <code>.mcp.json</code> at the repo root, with <code>${GITHUB_TOKEN}</code> for the token value.</label>
+    <label><input type="radio" name="q1" value="c"> C. <code>.mcp.json</code> at the repo root, with the actual token value inline so no setup is needed.</label>
+    <label><input type="radio" name="q1" value="d"> D. A separate secrets file committed to a private branch that developers pull manually.</label>
+    <div class="expl">
+      <strong>Correct: B.</strong> Team-shared MCP config belongs in <code>.mcp.json</code> at the repo root (version-controlled, all contributors get it). The actual token is never committed — <code>${GITHUB_TOKEN}</code> is a variable reference that resolves from each developer's shell environment.<br><br>
+      <strong>A</strong> is wrong because <code>~/.claude.json</code> is personal and not shared, so new developers would have to set it up manually.<br>
+      <strong>C</strong> is wrong — committing a real token is a security violation.<br>
+      <strong>D</strong> is wrong — secret branches are not a standard pattern and do not scale.
+    </div>
+  </fieldset>
+
+  <!-- Q2 -->
+  <fieldset class="q" data-answer="c" id="q2">
+    <legend>Q2. A developer is testing an experimental MCP server that only they will use. Where is the correct place to configure it?</legend>
+    <label><input type="radio" name="q2" value="a"> A. <code>.mcp.json</code> at the project root, with a comment marking it "experimental."</label>
+    <label><input type="radio" name="q2" value="b"> B. A new <code>.mcp.experimental.json</code> file at the project root.</label>
+    <label><input type="radio" name="q2" value="c"> C. <code>~/.claude.json</code> in the developer's home directory.</label>
+    <label><input type="radio" name="q2" value="d"> D. An environment variable pointing to a remote config URL.</label>
+    <div class="expl">
+      <strong>Correct: C.</strong> Personal and experimental servers belong in <code>~/.claude.json</code> — local, not version-controlled, not shared with teammates.<br><br>
+      <strong>A</strong> is wrong — project <code>.mcp.json</code> is shared with all contributors; a personal experiment should not be forced on the team.<br>
+      <strong>B</strong> is wrong — there is no standard <code>.mcp.experimental.json</code> file in the MCP spec.<br>
+      <strong>D</strong> is wrong — this is not a recognized configuration pattern and would not apply personal scope.
+    </div>
+  </fieldset>
+
+  <!-- Q3 -->
+  <fieldset class="q" data-answer="d" id="q3">
+    <legend>Q3. A subagent calls an MCP tool and receives this response: <code>{"isError": true, "content": "Service unavailable"}</code>. What is the PRIMARY problem with this response?</legend>
+    <label><input type="radio" name="q3" value="a"> A. <code>isError</code> should be <code>false</code> when the service is temporarily unavailable.</label>
+    <label><input type="radio" name="q3" value="b"> B. The response is missing the HTTP status code.</label>
+    <label><input type="radio" name="q3" value="c"> C. The subagent should retry before returning any error at all.</label>
+    <label><input type="radio" name="q3" value="d"> D. The generic string gives the coordinator no information to make a recovery decision.</label>
+    <div class="expl">
+      <strong>Correct: D.</strong> A plain string like "Service unavailable" tells the coordinator that something failed, but not whether to retry, change the query, escalate, or accept partial results. A structured error with <code>errorCategory</code>, <code>isRetryable</code>, and <code>attempted_query</code> is required for actionable recovery.<br><br>
+      <strong>A</strong> is wrong — <code>isError: true</code> is correct when a tool fails.<br>
+      <strong>B</strong> is wrong — the HTTP status code is not a required field in the MCP error schema.<br>
+      <strong>C</strong> is wrong — it conflates the retry policy with the error response format; both matter, but the primary problem here is the format.
+    </div>
+  </fieldset>
+
+  <!-- Q4 -->
+  <fieldset class="q" data-answer="a" id="q4">
+    <legend>Q4. A search subagent calls the database tool and receives an empty array response with HTTP 200. How should the subagent report this to the coordinator?</legend>
+    <label><input type="radio" name="q4" value="a"> A. <code>isError: false</code> with an empty results array and a note that the query returned 0 matches.</label>
+    <label><input type="radio" name="q4" value="b"> B. <code>isError: true</code> with <code>errorCategory: "transient"</code> because no data was retrieved.</label>
+    <label><input type="radio" name="q4" value="c"> C. <code>isError: true</code> with <code>isRetryable: true</code> — an empty result usually means the query needs refinement.</label>
+    <label><input type="radio" name="q4" value="d"> D. Retry the query automatically with a broader search term before reporting anything.</label>
+    <div class="expl">
+      <strong>Correct: A.</strong> The query executed successfully. Zero matches is a valid, informative result — the data simply does not exist for that query. Setting <code>isError: false</code> with a clear "0 results" note accurately describes what happened.<br><br>
+      <strong>B and C</strong> are wrong — marking a successful query as an error (or transient/retryable) is silent suppression in reverse; it misrepresents a successful operation as a failure.<br>
+      <strong>D</strong> is wrong — the subagent should not silently mutate the query. The coordinator should decide whether to broaden the search.
+    </div>
+  </fieldset>
+
+  <!-- Q5 -->
+  <fieldset class="q" data-answer="b" id="q5">
+    <legend>Q5. A subagent receives HTTP 503 on its first tool call. What is the correct sequence?</legend>
+    <label><input type="radio" name="q5" value="a"> A. Immediately propagate a structured error to the coordinator; local retries waste resources.</label>
+    <label><input type="radio" name="q5" value="b"> B. Retry 1–2 times locally with exponential backoff; if retries fail, propagate a structured error.</label>
+    <label><input type="radio" name="q5" value="c"> C. Retry indefinitely until the service recovers; the coordinator should not be bothered with transient issues.</label>
+    <label><input type="radio" name="q5" value="d"> D. Return an empty result marked as success and annotate the gap internally.</label>
+    <div class="expl">
+      <strong>Correct: B.</strong> HTTP 503 is transient — retryable. The subagent should attempt 1–2 local retries with exponential backoff (fast recovery without coordinator overhead). If retries fail, propagate a structured error so the coordinator can decide whether to retry, use alternatives, or accept partial coverage.<br><br>
+      <strong>A</strong> is wrong — one failure is not worth escalating immediately; local recovery reduces coordinator churn.<br>
+      <strong>C</strong> is wrong — infinite retries inside a subagent waste resources and delay the coordinator's ability to make a decision.<br>
+      <strong>D</strong> is wrong — this is the silent suppression anti-pattern.
+    </div>
+  </fieldset>
+
+  <!-- Q6 -->
+  <fieldset class="q" data-answer="c" id="q6">
+    <legend>Q6. A subagent tool call fails with "Policy violation: spending threshold exceeded." Which error category applies and what is the correct action?</legend>
+    <label><input type="radio" name="q6" value="a"> A. Transient — retry after a short wait; spending limits reset periodically.</label>
+    <label><input type="radio" name="q6" value="b"> B. Validation — the request parameters must be wrong; fix and retry.</label>
+    <label><input type="radio" name="q6" value="c"> C. Business — not retryable; explain the violation and propose an alternative.</label>
+    <label><input type="radio" name="q6" value="d"> D. Permission — escalate to a higher-privileged agent to override the limit.</label>
+    <div class="expl">
+      <strong>Correct: C.</strong> A spending threshold is a business rule. Retrying will not change the rule. The correct action is to set <code>isRetryable: false</code>, explain the violation clearly (which policy, what limit was hit), and suggest an alternative (e.g., lower the amount, split the operation, request approval).<br><br>
+      <strong>A</strong> is wrong — spending limits do not reset in the middle of a workflow session.<br>
+      <strong>B</strong> is wrong — the parameters may be perfectly valid; the rule simply prohibits the operation.<br>
+      <strong>D</strong> is wrong — this is a business rule, not an access/credential issue; escalating to a privileged agent does not override business logic.
+    </div>
+  </fieldset>
+
+  <!-- Q7 -->
+  <fieldset class="q" data-answer="d" id="q7">
+    <legend>Q7. You are designing a multi-agent research workflow. One of three search subagents times out. Which approach best implements graceful degradation?</legend>
+    <label><input type="radio" name="q7" value="a"> A. Abort the entire workflow and ask the user to retry later.</label>
+    <label><input type="radio" name="q7" value="b"> B. Silently skip the failed section so the final report looks complete.</label>
+    <label><input type="radio" name="q7" value="c"> C. Add a dedicated error-handling agent that intercepts failures and re-runs them.</label>
+    <label><input type="radio" name="q7" value="d"> D. Include results from the two successful agents, annotate the failed section as PARTIAL COVERAGE with a note about the timeout.</label>
+    <div class="expl">
+      <strong>Correct: D.</strong> Graceful degradation means delivering maximum value from what succeeded, with transparent annotation of what failed. The coordinator includes partial results and marks the section PARTIAL COVERAGE — search agent timeout, preserving completed work and signaling the gap clearly.<br><br>
+      <strong>A</strong> is wrong — aborting discards all completed work; users get nothing.<br>
+      <strong>B</strong> is wrong — silent suppression hides the failure; the user believes coverage is complete.<br>
+      <strong>C</strong> is wrong — a dedicated error-handling agent is over-engineering; error context belongs in the subagent's response structure, not a separate orchestration layer.
+    </div>
+  </fieldset>
+
+  <!-- Q8 -->
+  <fieldset class="q" data-answer="a" id="q8">
+    <legend>Q8. Your team wants the project's MCP integration to use a Jira server. There is a community MCP server available at <code>mcp-server-jira</code> on npm. A teammate proposes building a custom Jira MCP server from scratch for full control. What is the architecturally correct recommendation?</legend>
+    <label><input type="radio" name="q8" value="a"> A. Use the community server; build custom servers only for unique team-specific workflows not covered by existing servers.</label>
+    <label><input type="radio" name="q8" value="b"> B. Build the custom server; community servers have unpredictable update cycles that may break production.</label>
+    <label><input type="radio" name="q8" value="c"> C. Use both: the community server for standard operations, the custom server for advanced queries.</label>
+    <label><input type="radio" name="q8" value="d"> D. Decide based on team size: small teams use community servers, large teams build custom servers.</label>
+    <div class="expl">
+      <strong>Correct: A.</strong> The MCP integration guidance is explicit: prefer community servers for standard integrations (GitHub, Jira, Slack). They are maintained, tested, and familiar to new team members. Building a custom server for something a community server already handles is unnecessary cost and maintenance burden.<br><br>
+      <strong>B</strong> is wrong — community servers' update cycles are a risk management concern, not a reason to abandon them entirely; pinning versions addresses this.<br>
+      <strong>C</strong> is wrong — running two Jira servers simultaneously creates ambiguity about which one the agent will call and increases cognitive overhead.<br>
+      <strong>D</strong> is wrong — team size is not a factor in the server selection decision.
+    </div>
+  </fieldset>
+
+  <button class="check-btn" onclick="checkQuiz()">Check answers</button>
+  <div id="score-box"></div>
+</div>
+
+<!-- ═══ FOOTER NAV ═══ -->
+<div class="footer-nav">
+  <a href="day-03.html">← Day 3</a>
+  <span style="color:var(--muted)">Day 4 of 10</span>
+  <a href="day-05.html">Day 5 →</a>
+</div>
+
+</div><!-- /.wrap -->
+
+<script>
+function checkQuiz(){
+  const qs = document.querySelectorAll('fieldset.q');
+  let correct = 0;
+  qs.forEach(function(fs){
+    const ans = fs.dataset.answer;
+    const chosen = fs.querySelector('input[type=radio]:checked');
+    const expl = fs.querySelector('.expl');
+    expl.style.display = 'block';
+    if(chosen && chosen.value === ans){
+      fs.className = 'q correct';
+      correct++;
+    } else {
+      fs.className = 'q wrong';
+    }
+  });
+  const total = qs.length;
+  const pct = Math.round(correct/total*100);
+  const box = document.getElementById('score-box');
+  box.style.background = pct >= 80 ? '#edf6f0' : '#faeeed';
+  box.style.color = pct >= 80 ? '#2e7d52' : '#b3403a';
+  box.style.border = '1px solid ' + (pct >= 80 ? '#2e7d52' : '#b3403a');
+  box.style.borderRadius = '10px';
+  box.style.padding = '14px 18px';
+  box.style.marginTop = '16px';
+  box.innerHTML = 'Score: ' + correct + ' / ' + total + ' (' + pct + '%) — ' +
+    (pct >= 80 ? 'Exam-ready for this topic.' : 'Review the red questions before moving on.');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 5 — Claude Code Configuration | Claude Certified Architect</title>
+<style>
+:root{
+  --bg:#f7f5f2; --surface:#ffffff; --ink:#1f2430; --muted:#6b7280;
+  --accent:#c15f3c; --accent-soft:#f6e3da; --ok:#2e7d52; --warn:#b45309;
+  --danger:#b3403a; --code-bg:#23272e; --border:#e5e0d8;
+}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:18px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:#f0ece5;border-radius:4px;padding:1px 5px;font-size:.88rem}
+pre{background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:.88rem;line-height:1.5}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.93rem}
+th{background:var(--accent-soft);text-align:left}
+th,td{border:1px solid var(--border);padding:8px 12px;vertical-align:top}
+.callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+.callout.tip{border-color:var(--ok);background:#edf6f0}
+.callout.trap{border-color:var(--danger);background:#faeeed}
+.callout strong{display:block;margin-bottom:4px;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:600;margin-right:6px}
+.badge.domain{background:#e8f0fd;color:#2d5fa6}
+details.flash{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin:10px 0}
+details.flash summary{cursor:pointer;font-weight:600;list-style:none}
+details.flash summary::before{content:"▶ ";color:var(--accent);font-size:.75rem}
+details.flash[open] summary::before{content:"▼ "}
+details.flash > div{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:var(--ink)}
+
+/* Header */
+.header{background:#23272e;color:#fff;padding:20px 0}
+.header .wrap{padding-top:0;padding-bottom:0}
+.header-top{font-size:.82rem;color:#aaa;margin-bottom:4px}
+.header-title{font-size:1.35rem;font-weight:700;margin:0 0 10px}
+.header-title span{color:var(--accent)}
+.header-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.time-badge{background:#383e4a;color:#e0d8cc;border-radius:999px;padding:3px 12px;font-size:.8rem}
+
+/* Progress strip */
+.progress-strip{display:flex;gap:4px;margin:20px 0 28px}
+.seg{flex:1;height:7px;border-radius:4px;background:var(--border)}
+.seg.done{background:var(--accent)}
+.seg.current{background:var(--warn)}
+
+/* Section headings */
+h2{font-size:1.18rem;font-weight:700;margin:32px 0 8px;color:var(--ink);border-bottom:2px solid var(--accent-soft);padding-bottom:6px}
+h3{font-size:1rem;font-weight:700;margin:20px 0 6px;color:var(--ink)}
+
+/* Objectives */
+.objectives ul{margin:0;padding-left:22px}
+.objectives li{margin:6px 0;font-size:.96rem}
+
+/* Key facts */
+.keyfacts{background:var(--code-bg);color:#e6e6e6;border-radius:12px;padding:18px 22px;margin:18px 0}
+.keyfacts ul{margin:0;padding-left:20px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87rem;line-height:1.8}
+.keyfacts li span{color:#f0c080}
+
+/* Tree diagram */
+.tree{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87rem;
+  background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:18px 20px;line-height:1.9}
+.tree .level0{color:#7ec8e3;font-weight:700}
+.tree .level1{color:#a8e6a3;font-weight:600}
+.tree .level2{color:#f0c080}
+.tree .note{color:#9ca3af;font-size:.82rem}
+
+/* Quiz */
+fieldset.q{border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:14px 0;background:var(--surface)}
+fieldset.q legend{font-weight:600;font-size:.95rem;padding:0 8px;color:var(--ink)}
+.q label{display:block;margin:7px 0;cursor:pointer;font-size:.93rem}
+.q label:hover{color:var(--accent)}
+.expl{display:none;margin-top:12px;padding:10px 14px;border-radius:8px;background:#f4f1ed;font-size:.88rem;line-height:1.5}
+.expl .correct-lbl{color:var(--ok);font-weight:700}
+.expl .distractor{color:var(--muted);margin-top:4px}
+fieldset.q.correct{border-color:var(--ok);background:#f0faf4}
+fieldset.q.wrong{border-color:var(--danger);background:#fdf2f2}
+#check-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 28px;
+  font-size:1rem;font-weight:600;cursor:pointer;margin-top:8px}
+#check-btn:hover{background:#a84e2d}
+#score-box{margin-top:16px;font-size:1.05rem;font-weight:700}
+
+/* Footer nav */
+.footer-nav{display:flex;justify-content:space-between;align-items:center;
+  border-top:1px solid var(--border);padding-top:20px;margin-top:40px;font-size:.9rem}
+.footer-nav a{color:var(--accent);text-decoration:none;font-weight:600}
+.footer-nav a:hover{text-decoration:underline}
+.footer-center{color:var(--muted);font-size:.85rem}
+
+/* Decision matrix pill */
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;margin:0 2px}
+.pill.green{background:#dcf5e7;color:#1a6635}
+.pill.red{background:#fce8e8;color:#8b1a1a}
+.pill.yellow{background:#fff6db;color:#7a5200}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="wrap">
+    <div class="header-top">Claude Certified Architect – Foundations</div>
+    <div class="header-title"><span>Day 5</span> of 10 — Claude Code Configuration: CLAUDE.md, Rules &amp; Skills</div>
+    <div class="header-meta">
+      <span class="time-badge">⏱ ~2.5 h</span>
+      <span class="badge domain">Domain 3 · 20%</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- PROGRESS STRIP -->
+  <div class="progress-strip" title="Progress through the 10-day plan">
+    <div class="seg done"  title="Day 1"></div>
+    <div class="seg done"  title="Day 2"></div>
+    <div class="seg done"  title="Day 3"></div>
+    <div class="seg done"  title="Day 4"></div>
+    <div class="seg current" title="Day 5 — today"></div>
+    <div class="seg" title="Day 6"></div>
+    <div class="seg" title="Day 7"></div>
+    <div class="seg" title="Day 8"></div>
+    <div class="seg" title="Day 9"></div>
+    <div class="seg" title="Day 10"></div>
+  </div>
+
+  <!-- LEARNING OBJECTIVES -->
+  <div class="card objectives">
+    <h2 style="margin-top:0;border:none;padding:0">Learning Objectives</h2>
+    <ul>
+      <li>Diagnose why a new team member is missing project instructions and fix it at the right level of the hierarchy.</li>
+      <li>Choose the correct mechanism (root CLAUDE.md, directory CLAUDE.md, <code>.claude/rules/</code> with <code>paths</code>, or a skill) for a given convention scenario.</li>
+      <li>Explain why <code>context: fork</code> exists and identify the two session problems it solves.</li>
+      <li>Predict which skill frontmatter field to add when arguments are missing, tools are too broad, or output pollutes the session.</li>
+      <li>Decide when planning mode is safer than direct execution and articulate when the combined approach is appropriate.</li>
+      <li>Explain how a personal skill at <code>~/.claude/skills/</code> overrides a project skill of the same name.</li>
+      <li>Apply the <code>@path</code> import rules: syntax, resolution origin, and maximum nesting depth.</li>
+    </ul>
+  </div>
+
+  <!-- SECTION 1: CLAUDE.md HIERARCHY -->
+  <h2>1. The CLAUDE.md Three-Level Hierarchy</h2>
+
+  <div class="card">
+    <p>Claude Code loads instruction files from three scopes. The scope controls <strong>who receives the instructions</strong> and <strong>whether they travel with the repo</strong>.</p>
+
+    <div class="tree">
+      <div class="level0">Claude Code — Instruction Loading</div>
+      <div style="margin-left:16px">
+        <div class="level1">① User level &nbsp;<code style="background:transparent;color:#aaa">~/.claude/CLAUDE.md</code></div>
+        <div class="note" style="margin-left:22px">Personal to one developer · NOT in VCS · preferences, working style</div>
+        <div style="margin-left:22px;margin-top:4px;margin-bottom:12px;color:#9ca3af">loaded for every project this user works on</div>
+
+        <div class="level1">② Project level &nbsp;<code style="background:transparent;color:#aaa">.claude/CLAUDE.md</code> or root <code style="background:transparent;color:#aaa">CLAUDE.md</code></div>
+        <div class="note" style="margin-left:22px">Committed to VCS · available to every contributor · coding standards, architecture decisions, testing rules</div>
+        <div style="margin-left:22px;margin-top:4px;margin-bottom:12px;color:#9ca3af">loaded for every file in the project</div>
+
+        <div class="level1">③ Directory level &nbsp;<code style="background:transparent;color:#aaa">some/subdir/CLAUDE.md</code></div>
+        <div class="note" style="margin-left:22px">Committed to VCS · activated when editing files in that subdirectory · conventions specific to that module</div>
+        <div style="margin-left:22px;margin-top:4px;color:#9ca3af">loaded only while working in that subtree</div>
+      </div>
+    </div>
+
+    <div class="callout trap">
+      <strong>Classic Exam Trap</strong>
+      A new team member clones the repo but never receives the project's coding instructions. Root cause: the developer who wrote the instructions put them in <code>~/.claude/CLAUDE.md</code> (user-level) instead of <code>.claude/CLAUDE.md</code> (project-level). User-level files are personal and never reach VCS. The fix is always <strong>move the file to project-level</strong>, not ask the new developer to copy it manually.
+    </div>
+
+    <table>
+      <thead><tr><th>Level</th><th>Path</th><th>In VCS?</th><th>Scope</th><th>Typical content</th></tr></thead>
+      <tbody>
+        <tr><td>User</td><td><code>~/.claude/CLAUDE.md</code></td><td><span class="pill red">No</span></td><td>One developer, all projects</td><td>Personal style, tool preferences</td></tr>
+        <tr><td>Project</td><td><code>.claude/CLAUDE.md</code> or root <code>CLAUDE.md</code></td><td><span class="pill green">Yes</span></td><td>Whole team, whole project</td><td>Coding standards, test rules, architecture decisions</td></tr>
+        <tr><td>Directory</td><td><code>packages/api/CLAUDE.md</code></td><td><span class="pill green">Yes</span></td><td>Whole team, that subtree</td><td>Module-specific conventions</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 2: @PATH IMPORTS -->
+  <h2>2. @path Imports — Modular Configuration</h2>
+
+  <div class="card">
+    <p>A CLAUDE.md file can pull in other files with <code>@path</code>. This keeps the root file short and lets individual packages declare only the standards relevant to them.</p>
+
+    <pre><code># .claude/CLAUDE.md  (root — project level)
+
+Coding standards:  @./standards/coding-style.md
+Test requirements: @./standards/testing-requirements.md
+Architecture:      @README.md
+Package deps:      @package.json</code></pre>
+
+    <h3>Four rules that appear on the exam</h3>
+    <table>
+      <thead><tr><th>Rule</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Syntax</td><td><code>@</code> immediately before the path — <strong>no space</strong>. <code>@ ./file.md</code> is invalid.</td></tr>
+        <tr><td>Path types</td><td>Both relative and absolute paths are supported.</td></tr>
+        <tr><td>Resolution origin</td><td>Relative paths resolve from the file that <em>contains</em> the import, not the project root.</td></tr>
+        <tr><td>Max nesting depth</td><td>5 levels. Deeper chains are ignored.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>Exam Tip</strong>
+      In a monorepo scenario, each package can have its own <code>CLAUDE.md</code> that imports <code>@../../.claude/standards/testing.md</code> from the root. This imports the global rule without duplicating it — and the relative path resolves from the importing file's directory. Know the resolution origin rule cold.
+    </div>
+  </div>
+
+  <!-- SECTION 3: .claude/rules/ -->
+  <h2>3. .claude/rules/ — Conditional Convention Loading</h2>
+
+  <div class="card">
+    <p>Instead of one large CLAUDE.md, you can split conventions into topic files under <code>.claude/rules/</code>. The killer feature is <strong>YAML frontmatter <code>paths</code></strong>: a rule file only loads when Claude Code is editing a file that matches the glob.</p>
+
+    <pre><code># .claude/rules/testing.md
+---
+paths: ["**/*.test.tsx", "**/*.test.ts"]
+---
+
+Tests must use describe/it blocks.
+Use data factories — never hardcode fixture data.
+Do not mock the database; use a test database.</code></pre>
+
+    <pre><code># .claude/rules/api-conventions.md
+---
+paths: ["src/api/**/*"]
+---
+
+All endpoints must return a standard response wrapper.
+Use async/await with explicit error handling throughout.</code></pre>
+
+    <p>Rules without a <code>paths</code> key load unconditionally (same behavior as root CLAUDE.md).</p>
+
+    <h3>Decision table: which mechanism to use?</h3>
+    <table>
+      <thead><tr><th>Scenario</th><th>Best mechanism</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Universal standard that must always be present (e.g., "use TypeScript strict mode")</td>
+          <td>Root <code>.claude/CLAUDE.md</code></td>
+          <td>Always loaded, team-wide, no filtering needed</td>
+        </tr>
+        <tr>
+          <td>Conventions for one specific module or package</td>
+          <td>Directory-level <code>CLAUDE.md</code></td>
+          <td>Activates when working in that subtree; keeps root CLAUDE.md short</td>
+        </tr>
+        <tr>
+          <td>Convention that applies to files of one type scattered across the whole repo (tests, migrations)</td>
+          <td><code>.claude/rules/</code> with <code>paths</code> glob</td>
+          <td>Location-independent glob match; saves tokens by not loading when irrelevant</td>
+        </tr>
+        <tr>
+          <td>On-demand workflow invoked explicitly (code review, endpoint generation)</td>
+          <td>Skill / custom slash command</td>
+          <td>Never loaded automatically; triggered only when the developer runs <code>/name</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>Exam Tip — Token Economy</strong>
+      Path-scoped rules are a <em>token-saving</em> mechanism. The exam tests whether you can articulate the benefit: rules that load for every file waste context window on irrelevant information. When the question says "minimize context overhead," path-scoped rules in <code>.claude/rules/</code> are the answer.
+    </div>
+  </div>
+
+  <!-- SECTION 4: SLASH COMMANDS & SKILLS -->
+  <h2>4. Slash Commands &amp; Skills</h2>
+
+  <div class="card">
+    <h3>Two formats, one behavior</h3>
+    <table>
+      <thead><tr><th>Format</th><th>Path</th><th>Status</th><th>Invocation</th></tr></thead>
+      <tbody>
+        <tr><td>Commands (legacy)</td><td><code>.claude/commands/review.md</code></td><td>Still supported</td><td><code>/review</code></td></tr>
+        <tr><td>Skills (current)</td><td><code>.claude/skills/review/SKILL.md</code></td><td>Recommended</td><td><code>/review</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Project scope vs user scope</h3>
+    <table>
+      <thead><tr><th>Location</th><th>Scope</th><th>In VCS?</th><th>Use for</th></tr></thead>
+      <tbody>
+        <tr><td><code>.claude/commands/</code> or <code>.claude/skills/</code></td><td>Project</td><td><span class="pill green">Yes</span></td><td>Team workflows, consistent process (code review, changelog generation)</td></tr>
+        <tr><td><code>~/.claude/commands/</code> or <code>~/.claude/skills/</code></td><td>User (personal)</td><td><span class="pill red">No</span></td><td>Individual workflows not shared with teammates</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>Personal Override — Key Nuance</strong>
+      If a personal skill at <code>~/.claude/skills/commit/SKILL.md</code> has the <strong>same name</strong> as the project skill at <code>.claude/skills/commit/SKILL.md</code>, the personal version wins for that user only. This is the sanctioned way to customize a shared command without forking the project. Other teammates are unaffected.
+    </div>
+  </div>
+
+  <!-- SECTION 5: SKILL.md FRONTMATTER -->
+  <h2>5. SKILL.md Frontmatter — Three Parameters</h2>
+
+  <div class="card">
+    <p>Skills gain their power from three frontmatter keys. The exam maps each key to a specific problem it solves.</p>
+
+    <pre><code>---
+context: fork
+allowed-tools: ["Read", "Grep", "Glob"]
+argument-hint: "Path to the directory to analyze"
+---
+
+Analyze the code structure in the specified directory.
+Output a report on dependencies and architectural patterns.
+Use $ARGUMENTS as the target path.</code></pre>
+
+    <table>
+      <thead><tr><th>Key</th><th>What it does</th><th>Problem it solves</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>context: fork</code></td>
+          <td>Runs the skill in an <strong>isolated subagent context</strong></td>
+          <td>(1) Verbose analysis output pollutes the main session.<br>(2) Exploration context leaks into later work, biasing future responses.</td>
+        </tr>
+        <tr>
+          <td><code>allowed-tools</code></td>
+          <td>Restricts which tools the skill can call</td>
+          <td>Prevents destructive actions (e.g., a read-only analysis skill can never delete files).</td>
+        </tr>
+        <tr>
+          <td><code>argument-hint</code></td>
+          <td>Shown to the developer when the skill is invoked without arguments</td>
+          <td>Skill silently fails or guesses when required parameters are missing.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>The <code>$ARGUMENTS</code> placeholder is replaced at invocation time with whatever the developer typed after <code>/skill-name</code>. Example: <code>/analyze src/payments</code> → <code>$ARGUMENTS</code> = <code>src/payments</code>.</p>
+
+    <h3>The 3-problem scenario (worked example)</h3>
+    <div style="background:#f8f6f2;border-radius:10px;padding:16px 20px;margin:14px 0;font-size:.93rem">
+      <p><strong>Scenario:</strong> Your team has a <code>/generate-endpoint</code> skill. Three bugs are reported:</p>
+      <ol>
+        <li>The developer forgets to provide a resource name → skill guesses or errors cryptically.</li>
+        <li>The skill produces 400 lines of exploration output that clog the session for future prompts.</li>
+        <li>The skill once accidentally deleted a migration file during generation.</li>
+      </ol>
+      <p><strong>Fix mapping (one frontmatter key per problem):</strong></p>
+      <table>
+        <thead><tr><th>Bug</th><th>Root cause</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>Missing args</td><td>No prompt for required input</td><td>Add <code>argument-hint: "Resource name (e.g., Invoice)"</code></td></tr>
+          <tr><td>Context pollution</td><td>Skill runs in shared session context</td><td>Add <code>context: fork</code></td></tr>
+          <tr><td>Destructive action</td><td>Skill has access to Write/Bash tools</td><td>Add <code>allowed-tools: ["Read","Glob","Write"]</code> — list only what generation needs</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout trap">
+      <strong>Common Trap — context: fork vs allowed-tools</strong>
+      Both <code>context: fork</code> and <code>allowed-tools</code> can look like the right answer when the question mentions "leaking." Remember: <code>context: fork</code> prevents output from contaminating the <em>session history</em>; <code>allowed-tools</code> prevents the skill from calling <em>dangerous tools</em>. They solve different problems. Read the scenario: if the concern is information leaking forward, it's <code>context: fork</code>. If the concern is accidental writes/deletes, it's <code>allowed-tools</code>.
+    </div>
+  </div>
+
+  <!-- SECTION 6: SKILL VS CLAUDE.md DECISION RULE -->
+  <h2>6. Skill vs CLAUDE.md — Decision Rule</h2>
+
+  <div class="card">
+    <table>
+      <thead><tr><th>Situation</th><th>Use</th><th>Reasoning</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Convention that must always be respected (e.g., "never use var")</td>
+          <td>CLAUDE.md</td>
+          <td>Always loaded; doesn't require developer action</td>
+        </tr>
+        <tr>
+          <td>Workflow the developer triggers explicitly (e.g., <code>/review</code>)</td>
+          <td>Skill</td>
+          <td>On-demand; not loaded until invoked; keeps context lean</td>
+        </tr>
+        <tr>
+          <td>Context only useful during one type of task (e.g., "API endpoint examples" when generating endpoints)</td>
+          <td>Skill</td>
+          <td>Loading it always would waste tokens on unrelated work</td>
+        </tr>
+        <tr>
+          <td>Team onboarding standards all contributors must follow</td>
+          <td>Project-level CLAUDE.md</td>
+          <td>Committed to VCS; automatic; no developer action required</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>Exam Tip — The "always-on" test</strong>
+      Ask: "Should Claude follow this rule even if the developer never explicitly asks?" If yes → CLAUDE.md. If the rule is only helpful during a specific workflow → skill.
+    </div>
+  </div>
+
+  <!-- SECTION 7: PLANNING MODE VS DIRECT EXECUTION -->
+  <h2>7. Planning Mode vs Direct Execution</h2>
+
+  <div class="card">
+    <p>Planning mode tells Claude Code to explore and produce a plan without making any changes. The developer reviews and approves before execution begins.</p>
+
+    <table>
+      <thead><tr><th>Dimension</th><th>Planning Mode</th><th>Direct Execution</th></tr></thead>
+      <tbody>
+        <tr><td>Files changed during planning?</td><td><span class="pill red">Never</span> (Read-only exploration)</td><td><span class="pill green">Yes — immediately</span></td></tr>
+        <tr><td>Tools used</td><td>Read, Grep, Glob only</td><td>All tools including Write, Bash</td></tr>
+        <tr><td>Output</td><td>Implementation plan for human review</td><td>Code changes</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Trigger table — when to choose each</h3>
+    <table>
+      <thead><tr><th>Situation</th><th>Mode</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Dozens of files touched</td><td>Plan first</td><td>Large blast radius; cheap to catch mistakes before any write</td></tr>
+        <tr><td>Multiple valid architectural approaches</td><td>Plan first</td><td>The plan surfaces tradeoffs; developer picks direction before code is committed</td></tr>
+        <tr><td>Architectural decision (framework, structure)</td><td>Plan first</td><td>Irreversible choices need human judgment</td></tr>
+        <tr><td>Unfamiliar codebase</td><td>Plan first</td><td>Exploration reveals surprises; avoids confident wrong guesses</td></tr>
+        <tr><td>Library migration touching 45+ files</td><td>Plan first</td><td>Classic large-migration signal</td></tr>
+        <tr><td>Single-file fix with a clear stack trace</td><td>Direct</td><td>Root cause is known; one file; no blast radius</td></tr>
+        <tr><td>Adding one input validation check</td><td>Direct</td><td>Trivial, unambiguous, no design decision needed</td></tr>
+        <tr><td>Well-understood, unambiguous small change</td><td>Direct</td><td>Planning overhead not justified</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Combined approach</h3>
+    <div style="display:flex;align-items:center;gap:0;margin:16px 0;flex-wrap:wrap">
+      <div style="background:#e8f0fd;border-radius:8px;padding:10px 16px;font-size:.88rem;font-weight:600;color:#2d5fa6">Planning mode<br><span style="font-weight:400;font-size:.82rem">Investigate &amp; design</span></div>
+      <div style="padding:0 10px;font-size:1.4rem;color:var(--accent)">→</div>
+      <div style="background:#fff6db;border-radius:8px;padding:10px 16px;font-size:.88rem;font-weight:600;color:#7a5200">Human review<br><span style="font-weight:400;font-size:.82rem">Approve or redirect</span></div>
+      <div style="padding:0 10px;font-size:1.4rem;color:var(--accent)">→</div>
+      <div style="background:#dcf5e7;border-radius:8px;padding:10px 16px;font-size:.88rem;font-weight:600;color:#1a6635">Direct execution<br><span style="font-weight:400;font-size:.82rem">Implement approved plan</span></div>
+    </div>
+
+    <h3>Explore subagent</h3>
+    <p>A specialized subagent that runs discovery in isolation:</p>
+    <ul>
+      <li>Produces verbose read/grep/glob output — all of it stays inside the subagent context</li>
+      <li>Returns only a short summary to the main session</li>
+      <li>Prevents context-window exhaustion when multi-phase tasks accumulate discovery output</li>
+    </ul>
+
+    <div class="callout tip">
+      <strong>Exam Tip — Explore subagent signal words</strong>
+      Question says "context window is filling up during discovery" or "verbose tool output is crowding later prompts" → the answer is Explore subagent (not /compact, not planning mode). /compact summarizes after the fact; the Explore subagent prevents the problem by isolating output before it ever touches the main context.
+    </div>
+  </div>
+
+  <!-- KEY FACTS -->
+  <h2>Key Facts — Memorize These</h2>
+  <div class="keyfacts">
+    <ul>
+      <li><span>~/.claude/CLAUDE.md</span> → user-level · personal · NOT in VCS · never reaches teammates</li>
+      <li><span>.claude/CLAUDE.md</span> or root <span>CLAUDE.md</span> → project-level · in VCS · loaded for all contributors</li>
+      <li><span>subdirectory/CLAUDE.md</span> → directory-level · in VCS · loads when working in that subtree</li>
+      <li><span>@path</span> → no space after @, relative resolves from importing file, max depth = 5</li>
+      <li><span>.claude/rules/ + paths:</span> → loads ONLY when editing a file matching the glob — token-saving</li>
+      <li><span>context: fork</span> → isolated subagent context; fixes pollution + leakage</li>
+      <li><span>allowed-tools</span> → least-privilege; prevents destructive tool calls</li>
+      <li><span>argument-hint</span> → shown when invoked without args; prevents silent failure</li>
+      <li><span>$ARGUMENTS</span> → placeholder replaced with text after /skill-name at invocation</li>
+      <li><span>.claude/skills/name/SKILL.md</span> → project scope (VCS); <span>~/.claude/skills/name/SKILL.md</span> → user scope (personal)</li>
+      <li>Same-name personal skill at <span>~/.claude/skills/</span> overrides project skill for that user only</li>
+      <li>Planning mode → Read/Grep/Glob only · no changes · produces plan for human approval</li>
+      <li>Direct execution trigger: single file, clear stack trace, unambiguous, no design decision</li>
+      <li>Plan mode trigger: 45+ file migration, multiple viable approaches, unfamiliar codebase, architectural decisions</li>
+      <li>Explore subagent → discovery output isolated; only summary returned; prevents context exhaustion</li>
+    </ul>
+  </div>
+
+  <!-- FLASHCARDS -->
+  <h2>Flashcards</h2>
+
+  <details class="flash">
+    <summary>A new hire clones the repo and Claude Code ignores the team's style guide. What is the most likely cause?</summary>
+    <div>The style guide was written into <code>~/.claude/CLAUDE.md</code> (user-level) by another developer. User-level files are personal and never stored in VCS — the new hire's machine has no copy. Fix: move the guide to <code>.claude/CLAUDE.md</code> (project-level).</div>
+  </details>
+
+  <details class="flash">
+    <summary>What does <code>context: fork</code> do in a SKILL.md file?</summary>
+    <div>It runs the skill in a completely isolated subagent context. The skill's output (even if hundreds of lines) does not appear in the main session history. This solves two problems: (1) verbose analysis polluting the session, and (2) exploration context biasing subsequent responses.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is the maximum import nesting depth for <code>@path</code> in CLAUDE.md?</summary>
+    <div>5 levels. Imports beyond depth 5 are silently ignored by Claude Code.</div>
+  </details>
+
+  <details class="flash">
+    <summary>A developer runs <code>/analyze</code> with no arguments and nothing happens. Which frontmatter key would prevent this?</summary>
+    <div><code>argument-hint: "Description of required argument"</code> — when the skill is invoked without arguments, Claude Code displays this hint and prompts the developer to provide the missing input.</div>
+  </details>
+
+  <details class="flash">
+    <summary>When should you use <code>.claude/rules/testing.md</code> with a <code>paths</code> glob instead of a directory-level CLAUDE.md?</summary>
+    <div>When the convention applies to files of a specific type that are spread across many directories (e.g., <code>**/*.test.tsx</code>). A directory-level CLAUDE.md only activates for one specific directory, which won't help when test files live everywhere. The glob in <code>paths</code> is location-independent.</div>
+  </details>
+
+  <details class="flash">
+    <summary>How does a developer customize the team's <code>/commit</code> skill without affecting teammates?</summary>
+    <div>Create a personal skill at <code>~/.claude/skills/commit/SKILL.md</code> with the same name. Claude Code will use the user-scope version for that developer only. The project skill at <code>.claude/skills/commit/SKILL.md</code> is unchanged for everyone else.</div>
+  </details>
+
+  <details class="flash">
+    <summary>A rule file in <code>.claude/rules/</code> has no <code>paths</code> frontmatter key. When does it load?</summary>
+    <div>Unconditionally — it behaves exactly like content in the root CLAUDE.md and loads for every file the developer edits.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is the difference between planning mode and the Explore subagent?</summary>
+    <div>Planning mode is a mode of the main session where Claude Code restricts itself to read-only tools and produces a plan for human approval. The Explore subagent is a separate isolated context that runs discovery and returns only a summary — its verbose output never touches the main context window. They are complementary, not the same thing.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Where does <code>$ARGUMENTS</code> come from in a skill?</summary>
+    <div>It is replaced at invocation time with the text the developer typed after the skill name. Example: <code>/analyze src/payments</code> → <code>$ARGUMENTS</code> becomes <code>src/payments</code> inside the skill's prompt body.</div>
+  </details>
+
+  <details class="flash">
+    <summary>A skill accidentally deleted a migration file. Which frontmatter key prevents this?</summary>
+    <div><code>allowed-tools: ["Read", "Grep", "Glob", "Write"]</code> — explicitly list only the tools the skill legitimately needs. If <code>Bash</code> or <code>Edit</code> is absent from the list, the skill cannot call those tools regardless of what its prompt says.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Team convention: "all API endpoints must return a standard wrapper." Which mechanism enforces this in Claude Code?</summary>
+    <div>A <code>.claude/rules/api-conventions.md</code> file with <code>paths: ["src/api/**/*"]</code>. This loads the rule only when editing API files, saving tokens elsewhere, while ensuring Claude Code always sees it when generating endpoint code.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What three phases make up the combined planning + execution approach?</summary>
+    <div>1. <strong>Planning mode</strong> — Claude Code explores the codebase with read-only tools and produces an implementation plan.<br>2. <strong>Human review</strong> — the developer reads and approves (or redirects) the plan.<br>3. <strong>Direct execution</strong> — Claude Code implements exactly the approved plan.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Which two path types does <code>@path</code> support, and how are relative paths resolved?</summary>
+    <div>Both relative and absolute paths are supported. Relative paths are resolved relative to the file that <em>contains</em> the <code>@path</code> import — not relative to the project root.</div>
+  </details>
+
+  <details class="flash">
+    <summary>A team's coding standard says "never use <code>var</code> in JavaScript." Should this go in a skill or CLAUDE.md?</summary>
+    <div>CLAUDE.md (project-level). It is an always-on standard that must be enforced on every file the developer edits, not something triggered manually. Skills are for on-demand workflows, not permanent guardrails.</div>
+  </details>
+
+  <details class="flash">
+    <summary>List the five scenarios that signal "use planning mode."</summary>
+    <div>1. Dozens of files will be touched.<br>2. Multiple valid architectural approaches exist.<br>3. The task is an architectural decision (framework, service boundaries).<br>4. The codebase is unfamiliar.<br>5. A library migration affects 45+ files.</div>
+  </details>
+
+  <details class="flash">
+    <summary>A project has <code>.claude/skills/review/SKILL.md</code>. A developer creates <code>~/.claude/skills/review/SKILL.md</code>. What happens when that developer runs <code>/review</code>?</summary>
+    <div>Claude Code uses the developer's personal skill at <code>~/.claude/skills/review/SKILL.md</code> — same name at user scope takes priority over the project scope version. Teammates continue to use the project skill, unaffected.</div>
+  </details>
+
+
+  <!-- SELF-QUIZ -->
+  <h2>Self-Quiz — 8 Questions</h2>
+  <p style="color:var(--muted);font-size:.9rem">Select one answer per question, then click <strong>Check answers</strong> to score.</p>
+
+  <form id="quiz">
+
+    <fieldset class="q" data-answer="c">
+      <legend>Q1. A senior engineer documents the team's architectural decisions in <code>~/.claude/CLAUDE.md</code> on their laptop. A new developer clones the repo and Claude Code ignores those decisions. What is the correct fix?</legend>
+      <label><input type="radio" name="q1" value="a"> A. Ask the new developer to create their own <code>~/.claude/CLAUDE.md</code> with the same content.</label>
+      <label><input type="radio" name="q1" value="b"> B. Add a README note telling developers to copy the file manually after cloning.</label>
+      <label><input type="radio" name="q1" value="c"> C. Move the content to <code>.claude/CLAUDE.md</code> and commit it to VCS.</label>
+      <label><input type="radio" name="q1" value="d"> D. Create a <code>.claude/rules/architecture.md</code> with <code>paths: ["~/.claude/**"]</code>.</label>
+      <div class="expl">
+        <span class="correct-lbl">C is correct.</span> Project-level <code>.claude/CLAUDE.md</code> is committed to VCS and automatically available to every contributor. User-level files are personal and never leave the developer's machine.
+        <div class="distractor">A &amp; B: these are workarounds that break the moment any developer forgets. The root cause is the wrong level — fix the level, not the process.</div>
+        <div class="distractor">D: <code>paths</code> is a glob over project files, not a reference to user-level system paths.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="b">
+      <legend>Q2. Your team wants all contributors to have access to a <code>/review</code> slash command. Where should the SKILL.md file live?</legend>
+      <label><input type="radio" name="q2" value="a"> A. <code>~/.claude/skills/review/SKILL.md</code></label>
+      <label><input type="radio" name="q2" value="b"> B. <code>.claude/skills/review/SKILL.md</code> (committed to VCS)</label>
+      <label><input type="radio" name="q2" value="c"> C. <code>~/.claude/commands/review.md</code></label>
+      <label><input type="radio" name="q2" value="d"> D. <code>.claude/CLAUDE.md</code> with a section titled "Review"</label>
+      <div class="expl">
+        <span class="correct-lbl">B is correct.</span> Project-scope skills live in <code>.claude/skills/</code> and are committed to VCS, so every developer who clones the repo gets the command automatically.
+        <div class="distractor">A &amp; C: user-scope paths — personal only, not shared.</div>
+        <div class="distractor">D: CLAUDE.md carries always-on standards, not invocable commands. You cannot define a <code>/review</code> command inside CLAUDE.md.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="d">
+      <legend>Q3. You have a convention: "all test files must use data factories." Tests are scattered across <code>src/</code>, <code>packages/*/src/</code>, and <code>apps/*/src/</code>. Which approach loads the convention with the least context overhead?</legend>
+      <label><input type="radio" name="q3" value="a"> A. Add the rule to the root <code>.claude/CLAUDE.md</code>.</label>
+      <label><input type="radio" name="q3" value="b"> B. Create a directory-level CLAUDE.md in each directory that contains tests.</label>
+      <label><input type="radio" name="q3" value="c"> C. Create a skill that developers run before writing tests.</label>
+      <label><input type="radio" name="q3" value="d"> D. Create <code>.claude/rules/testing.md</code> with <code>paths: ["**/*.test.ts", "**/*.test.tsx"]</code>.</label>
+      <div class="expl">
+        <span class="correct-lbl">D is correct.</span> A glob in <code>.claude/rules/</code> is location-independent and only loads when editing matching files — zero token cost when working on non-test code.
+        <div class="distractor">A: loads the rule for every file, including non-test files — unnecessary context overhead.</div>
+        <div class="distractor">B: requires creating and maintaining a CLAUDE.md in each test directory; fragile and verbose.</div>
+        <div class="distractor">C: skills require explicit invocation — the convention would only apply if the developer remembers to run it.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="a">
+      <legend>Q4. A skill's verbose output is filling the session history and causing Claude Code to lose context of earlier instructions. Which single frontmatter key fixes this?</legend>
+      <label><input type="radio" name="q4" value="a"> A. <code>context: fork</code></label>
+      <label><input type="radio" name="q4" value="b"> B. <code>allowed-tools: []</code></label>
+      <label><input type="radio" name="q4" value="c"> C. <code>argument-hint: "Summarize output"</code></label>
+      <label><input type="radio" name="q4" value="d"> D. Move the skill to <code>~/.claude/skills/</code></label>
+      <div class="expl">
+        <span class="correct-lbl">A is correct.</span> <code>context: fork</code> runs the skill in an isolated subagent. Its output never touches the main session history.
+        <div class="distractor">B: restricting tools prevents certain actions but does not isolate output. The skill would still produce output in the main context.</div>
+        <div class="distractor">C: argument-hint prompts for missing input — unrelated to output volume.</div>
+        <div class="distractor">D: moving to user scope changes who has access, not where output goes.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="c">
+      <legend>Q5. A developer creates <code>~/.claude/skills/deploy/SKILL.md</code>. The project already has <code>.claude/skills/deploy/SKILL.md</code>. When this developer runs <code>/deploy</code>, which skill executes?</legend>
+      <label><input type="radio" name="q5" value="a"> A. The project skill — project scope takes precedence.</label>
+      <label><input type="radio" name="q5" value="b"> B. Both skills run in parallel.</label>
+      <label><input type="radio" name="q5" value="c"> C. The personal user skill — user scope overrides project scope for that user.</label>
+      <label><input type="radio" name="q5" value="d"> D. Claude Code raises a conflict error and does nothing.</label>
+      <div class="expl">
+        <span class="correct-lbl">C is correct.</span> When a user-scope skill has the same name as a project-scope skill, the user-scope version takes precedence for that developer only. It is the sanctioned customization pattern.
+        <div class="distractor">A: incorrect — user scope wins over project scope when names collide.</div>
+        <div class="distractor">B: only one skill runs; there is no parallel execution for conflicting names.</div>
+        <div class="distractor">D: no error is raised — the resolution is deterministic and silent.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="b">
+      <legend>Q6. A team is migrating from Axios to the Fetch API across 60 files in a monorepo they have never worked with before. They also need to decide whether to create a shared wrapper or use raw Fetch everywhere. Which mode is most appropriate to start with?</legend>
+      <label><input type="radio" name="q6" value="a"> A. Direct execution — the migration is mechanical.</label>
+      <label><input type="radio" name="q6" value="b"> B. Planning mode — large file count, unfamiliar codebase, and an architectural decision to make first.</label>
+      <label><input type="radio" name="q6" value="c"> C. Explore subagent only — let it make the change and return a summary.</label>
+      <label><input type="radio" name="q6" value="d"> D. /compact then direct execution — free the context window first.</label>
+      <div class="expl">
+        <span class="correct-lbl">B is correct.</span> Three planning-mode triggers fire: 60+ files (exceeds the 45-file threshold), unfamiliar codebase, and an architectural choice (wrapper vs raw). Starting with planning mode is safe exploration before any writes occur.
+        <div class="distractor">A: the "architectural decision" qualifier immediately rules out direct execution.</div>
+        <div class="distractor">C: the Explore subagent runs discovery and returns a summary — it does not make changes. It is a tool within a larger workflow, not a replacement for the planning + execution cycle.</div>
+        <div class="distractor">D: /compact is for freeing context in a long session, not a substitute for planning.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="d">
+      <legend>Q7. A CLAUDE.md file at <code>packages/payments/CLAUDE.md</code> contains <code>@./shared/types.md</code>. From which directory is that relative path resolved?</legend>
+      <label><input type="radio" name="q7" value="a"> A. The project root (where <code>.claude/CLAUDE.md</code> is)</label>
+      <label><input type="radio" name="q7" value="b"> B. The user's home directory</label>
+      <label><input type="radio" name="q7" value="c"> C. The current working directory of the shell</label>
+      <label><input type="radio" name="q7" value="d"> D. <code>packages/payments/</code> — the directory containing the importing file</label>
+      <div class="expl">
+        <span class="correct-lbl">D is correct.</span> The <code>@path</code> rule: relative paths are resolved relative to the file that contains the import. The importing file is <code>packages/payments/CLAUDE.md</code>, so the base is <code>packages/payments/</code>. The resolved path is <code>packages/payments/shared/types.md</code>.
+        <div class="distractor">A: the project root is a common wrong assumption — it would mean <code>./shared/types.md</code> resolves to the project root's <code>shared/</code> folder, which breaks in monorepos.</div>
+        <div class="distractor">B &amp; C: home directory and shell cwd are never the resolution base for CLAUDE.md imports.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="a">
+      <legend>Q8. After a long multi-phase investigation, a developer notices that Claude Code's responses are ignoring earlier instructions — the context window is near capacity from discovery tool output. What is the best preventive mechanism for the next investigation?</legend>
+      <label><input type="radio" name="q8" value="a"> A. Use an Explore subagent — it isolates discovery output to a separate context and returns only a summary.</label>
+      <label><input type="radio" name="q8" value="b"> B. Run <code>/compact</code> before each investigation phase to free space.</label>
+      <label><input type="radio" name="q8" value="c"> C. Add <code>context: fork</code> to CLAUDE.md so all sessions are isolated.</label>
+      <label><input type="radio" name="q8" value="d"> D. Use planning mode; it uses fewer tokens than direct execution.</label>
+      <div class="expl">
+        <span class="correct-lbl">A is correct.</span> The Explore subagent's purpose is exactly this: it runs verbose discovery in an isolated context and returns only a concise summary to the main session. This is prevention, not remediation.
+        <div class="distractor">B: /compact summarizes what is already in context — it reduces an existing problem but does not prevent future discovery output from accumulating.</div>
+        <div class="distractor">C: <code>context: fork</code> is a SKILL.md frontmatter key — it cannot be placed in CLAUDE.md.</div>
+        <div class="distractor">D: planning mode restricts writes but still runs read/grep/glob in the main context — its output accumulates the same way.</div>
+      </div>
+    </fieldset>
+
+    <button type="button" id="check-btn">Check answers</button>
+    <div id="score-box"></div>
+  </form>
+
+  <!-- FOOTER NAV -->
+  <div class="footer-nav">
+    <a href="day-04.html">← Day 4</a>
+    <span class="footer-center">Day 5 of 10</span>
+    <a href="day-06.html">Day 6 →</a>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+document.getElementById('check-btn').addEventListener('click', function() {
+  var questions = document.querySelectorAll('fieldset.q');
+  var correct = 0;
+  questions.forEach(function(q, i) {
+    var answer = q.dataset.answer;
+    var selected = q.querySelector('input[name="q' + (i+1) + '"]:checked');
+    var expl = q.querySelector('.expl');
+    expl.style.display = 'block';
+    q.classList.remove('correct', 'wrong');
+    if (selected && selected.value === answer) {
+      q.classList.add('correct');
+      correct++;
+    } else {
+      q.classList.add('wrong');
+    }
+  });
+  var total = questions.length;
+  var pct = Math.round(correct / total * 100);
+  var verdict = pct >= 80
+    ? '<span style="color:var(--ok)">Exam-ready for this topic.</span>'
+    : '<span style="color:var(--warn)">Review the explanations above and retry.</span>';
+  document.getElementById('score-box').innerHTML =
+    'Score: ' + correct + ' / ' + total + ' (' + pct + '%) — ' + verdict;
+  document.getElementById('check-btn').disabled = true;
+});
+</script>
+</body>
+</html>

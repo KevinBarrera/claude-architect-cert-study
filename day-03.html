@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 3 — Agent SDK &amp; Multi-Agent Orchestration</title>
+<style>
+:root{
+  --bg:#f7f5f2;--surface:#ffffff;--ink:#1f2430;--muted:#6b7280;
+  --accent:#c15f3c;--accent-soft:#f6e3da;--ok:#2e7d52;--warn:#b45309;
+  --danger:#b3403a;--code-bg:#23272e;--border:#e5e0d8;
+}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:18px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:.88rem}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.93rem}
+th{background:var(--accent-soft);text-align:left}
+th,td{border:1px solid var(--border);padding:8px 12px;vertical-align:top}
+.callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+.callout.tip{border-color:var(--ok);background:#edf6f0}
+.callout.trap{border-color:var(--danger);background:#faeeed}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:600;margin-right:6px}
+details.flash{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin:10px 0}
+details.flash summary{cursor:pointer;font-weight:600}
+details.flash>div{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:#374151}
+
+/* Header */
+.site-header{background:#23272e;color:#fff;padding:18px 24px}
+.site-header .site-name{font-size:.85rem;opacity:.65;margin-bottom:4px}
+.site-header .day-title{font-size:1.4rem;font-weight:700}
+.site-header .day-title span{color:var(--accent)}
+.header-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}
+.time-badge{background:#3a3f4b;color:#d1d5db;border-radius:999px;padding:3px 14px;font-size:.8rem}
+.domain-badge{background:#3d2e26;color:#f0b89a;border-radius:999px;padding:3px 14px;font-size:.8rem;font-weight:600}
+
+/* Progress strip */
+.progress-strip{display:flex;gap:4px;margin:16px 0 24px}
+.seg{flex:1;height:6px;border-radius:3px;background:var(--border)}
+.seg.done{background:var(--accent)}
+.seg.current{background:var(--warn)}
+
+/* Objectives */
+.objectives ul{margin:0;padding-left:20px}
+.objectives li{margin:6px 0}
+
+/* Section headings */
+h2{font-size:1.2rem;color:var(--accent);margin-top:36px;margin-bottom:4px;border-bottom:2px solid var(--accent-soft);padding-bottom:6px}
+h3{font-size:1.05rem;margin-top:22px;margin-bottom:6px}
+
+/* Key facts */
+.key-facts{background:var(--accent-soft);border:1px solid #e8c9b8;border-radius:12px;padding:18px 24px;margin:18px 0}
+.key-facts h2{border-bottom-color:#e8c9b8;margin-top:0}
+.key-facts ul{margin:0;padding-left:20px}
+.key-facts li{margin:5px 0;font-size:.94rem}
+
+/* Callout big */
+.callout.big{padding:16px 20px;font-size:1rem}
+.callout.big strong{font-size:1.05rem}
+
+/* Anti-pattern box */
+.antipattern{background:#fff3f3;border:2px dashed var(--danger);border-radius:10px;padding:14px 18px;margin:14px 0}
+.antipattern .ap-title{font-weight:700;color:var(--danger);margin-bottom:8px}
+
+/* SVG diagrams */
+.diagram-wrap{overflow-x:auto;margin:18px 0}
+
+/* Quiz */
+.quiz-section{margin-top:32px}
+fieldset.q{border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:14px 0;background:var(--surface)}
+fieldset.q legend{font-weight:700;padding:0 6px;font-size:.95rem}
+fieldset.q label{display:block;margin:8px 0;cursor:pointer;font-size:.93rem}
+fieldset.q label input{margin-right:8px}
+.expl{display:none;margin-top:12px;padding:12px 14px;background:#f0f4ff;border-radius:8px;font-size:.88rem;border-left:3px solid #6b7280}
+.expl ul{margin:4px 0;padding-left:18px}
+fieldset.q.correct{border-color:var(--ok);background:#f0faf5}
+fieldset.q.incorrect{border-color:var(--danger);background:#fdf1f0}
+.score-box{font-size:1.15rem;font-weight:700;margin:18px 0;padding:16px;background:var(--surface);border-radius:10px;border:1px solid var(--border);text-align:center}
+.check-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px 28px;font-size:1rem;cursor:pointer;font-weight:600;display:block;margin:18px auto}
+.check-btn:hover{background:#a84e2e}
+
+/* Footer nav */
+.footer-nav{display:flex;justify-content:space-between;align-items:center;margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:.9rem}
+.footer-nav a{color:var(--accent);text-decoration:none;font-weight:600}
+.footer-nav a:hover{text-decoration:underline}
+.footer-nav .day-counter{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="site-header">
+  <div class="site-name">Claude Certified Architect – Foundations</div>
+  <div class="day-title"><span>Day 3</span> of 10 — Agent SDK &amp; Multi-Agent Orchestration</div>
+  <div class="header-meta">
+    <span class="time-badge">⏱ ~2.5 h</span>
+    <span class="domain-badge">Domain 1 · 27% (heaviest!)</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- PROGRESS STRIP -->
+<div class="progress-strip" aria-label="Course progress">
+  <div class="seg done" title="Day 1"></div>
+  <div class="seg done" title="Day 2"></div>
+  <div class="seg current" title="Day 3 (today)"></div>
+  <div class="seg" title="Day 4"></div>
+  <div class="seg" title="Day 5"></div>
+  <div class="seg" title="Day 6"></div>
+  <div class="seg" title="Day 7"></div>
+  <div class="seg" title="Day 8"></div>
+  <div class="seg" title="Day 9"></div>
+  <div class="seg" title="Day 10"></div>
+</div>
+
+<!-- LEARNING OBJECTIVES -->
+<div class="card objectives">
+  <h2 style="margin-top:0">Learning Objectives</h2>
+  <ul>
+    <li>Explain how the agentic loop drives autonomous execution using <code>stop_reason</code> — not text parsing.</li>
+    <li>Configure an <code>AgentDefinition</code> with least-privilege <code>allowed_tools</code> and identify when a coordinator needs <code>"Task"</code>.</li>
+    <li>Diagram hub-and-spoke topology and articulate why subagents have isolated context.</li>
+    <li>Decide when to use hooks vs prompt instructions for compliance and data-normalization rules.</li>
+    <li>Choose between fixed pipelines (prompt chaining) and dynamic adaptive decomposition given a scenario.</li>
+    <li>Diagnose a narrow-decomposition failure and identify the coordinator as root cause.</li>
+    <li>Describe <code>--resume</code> and <code>fork_session</code> at a conceptual level in preparation for Day 6.</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 1 — THE AGENTIC LOOP
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>1 · The Agentic Loop</h2>
+<div class="card">
+  <p>An agent doesn't ask-and-answer once. It runs a <strong>loop</strong>: every time Claude calls a tool, your code executes the tool, appends the result to history, and sends the whole conversation back to Claude. Claude then decides the next action entirely from context — no hard-coded routing table.</p>
+
+  <h3>The Loop — Step by Step</h3>
+  <ol>
+    <li>Send request to Claude (messages + tools).</li>
+    <li>Receive response. Read <code>stop_reason</code>.</li>
+    <li>If <code>stop_reason == "tool_use"</code> → execute the requested tool, append <code>tool_result</code> to history, go to step 1.</li>
+    <li>If <code>stop_reason == "end_turn"</code> → the model is done. Surface the result to the user.</li>
+  </ol>
+
+  <!-- SVG Flowchart -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 680 240" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:680px;font-family:inherit">
+      <!-- Send request -->
+      <rect x="10" y="90" width="140" height="44" rx="8" fill="#f6e3da" stroke="#c15f3c" stroke-width="1.5"/>
+      <text x="80" y="107" text-anchor="middle" font-size="12" fill="#1f2430" font-weight="600">Send request</text>
+      <text x="80" y="123" text-anchor="middle" font-size="11" fill="#6b7280">+ tools to Claude</text>
+      <!-- arrow 1 -->
+      <line x1="150" y1="112" x2="190" y2="112" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+      <!-- Check stop_reason -->
+      <polygon points="230,80 310,112 230,144 150,112" fill="#fff" stroke="#c15f3c" stroke-width="1.5"/>
+      <text x="230" y="108" text-anchor="middle" font-size="11" fill="#1f2430" font-weight="600">stop_reason</text>
+      <text x="230" y="122" text-anchor="middle" font-size="11" fill="#1f2430">?</text>
+      <!-- arrow tool_use path -->
+      <line x1="310" y1="112" x2="380" y2="112" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="345" y="106" text-anchor="middle" font-size="10" fill="#b45309">tool_use</text>
+      <!-- Execute tool box -->
+      <rect x="380" y="90" width="130" height="44" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+      <text x="445" y="107" text-anchor="middle" font-size="12" fill="#1f2430" font-weight="600">Execute tool</text>
+      <text x="445" y="123" text-anchor="middle" font-size="11" fill="#6b7280">append result → history</text>
+      <!-- loop back arrow -->
+      <path d="M510,90 Q560,30 80,68" stroke="#b45309" stroke-width="1.5" fill="none" stroke-dasharray="5,3" marker-end="url(#arr2)"/>
+      <text x="360" y="30" text-anchor="middle" font-size="10" fill="#b45309">loop back</text>
+      <!-- end_turn arrow -->
+      <line x1="230" y1="144" x2="230" y2="190" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="200" y="170" font-size="10" fill="#2e7d52">end_turn</text>
+      <!-- Done box -->
+      <rect x="160" y="190" width="140" height="38" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="2"/>
+      <text x="230" y="214" text-anchor="middle" font-size="12" fill="#2e7d52" font-weight="700">Done — surface result</text>
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#6b7280"/>
+        </marker>
+        <marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#b45309"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <h3>Model-Driven vs Hard-Coded</h3>
+  <table>
+    <thead><tr><th>Model-driven (agentic loop)</th><th>Hard-coded decision tree</th></tr></thead>
+    <tbody>
+      <tr><td>Claude picks the next tool based on context &amp; results</td><td>Code prescribes exactly which tool runs at step N</td></tr>
+      <tr><td>Adapts to unexpected tool results</td><td>Brittle when results deviate from expected shape</td></tr>
+      <tr><td>Fewer branches to maintain</td><td>Combinatorial explosion as conditions grow</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ANTI-PATTERNS -->
+  <div class="antipattern">
+    <div class="ap-title">ANTI-PATTERNS — Do not do these</div>
+    <ul style="margin:0;padding-left:18px">
+      <li><strong>Parsing assistant text</strong> for "Task completed" or "Done." — the model can say anything; text is not a control signal.</li>
+      <li><strong>Using <code>max_iterations=5</code> as the primary stop condition</strong> — it will kill genuinely long tasks and mask the real termination signal.</li>
+      <li><strong>Checking whether the assistant produced text output</strong> — Claude emits text during tool use too; this fires false positives.</li>
+    </ul>
+  </div>
+
+  <div class="callout tip">
+    <strong>EXAM TIP</strong> — The <em>only</em> reliable completion signal is <code>stop_reason == "end_turn"</code>. Every question that offers a text-parsing alternative is a trap.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 2 — AgentDefinition
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>2 · <code>AgentDefinition</code> Anatomy</h2>
+<div class="card">
+  <pre><code>agent = AgentDefinition(
+    name="customer_support",
+    description="Handles customer requests for returns and order issues",
+    system_prompt="You are a customer support agent...",
+    allowed_tools=["get_customer", "lookup_order", "process_refund", "escalate_to_human"],
+    # Coordinator must also include:
+    # allowed_tools=["Task", "get_customer", ...]
+)</code></pre>
+
+  <table>
+    <thead><tr><th>Parameter</th><th>Purpose</th><th>Exam trap</th></tr></thead>
+    <tbody>
+      <tr><td><code>name</code></td><td>Identifier used in logs and routing</td><td>Not used to restrict capabilities — <code>allowed_tools</code> does that</td></tr>
+      <tr><td><code>description</code></td><td>Helps the coordinator decide which subagent to delegate to</td><td>Missing description can cause wrong subagent selection</td></tr>
+      <tr><td><code>system_prompt</code></td><td>Role, behavior, output format</td><td>Prompt is probabilistic guidance — not enforcement (see hooks)</td></tr>
+      <tr><td><code>allowed_tools</code></td><td><strong>Least-privilege</strong> list of callable tools</td><td>Coordinator that doesn't include <code>"Task"</code> cannot spawn subagents</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <strong>EXAM TIP</strong> — Least privilege is the governing principle for <code>allowed_tools</code>. Give each agent only what it actually needs. A coordinator that spawns subagents MUST have <code>"Task"</code> in its <code>allowed_tools</code>.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 3 — HUB-AND-SPOKE ARCHITECTURE
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>3 · Hub-and-Spoke Architecture</h2>
+<div class="card">
+
+  <!-- SVG diagram -->
+  <div class="diagram-wrap">
+    <svg viewBox="0 0 560 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:560px;font-family:inherit">
+      <!-- Coordinator -->
+      <rect x="190" y="80" width="180" height="56" rx="10" fill="#f6e3da" stroke="#c15f3c" stroke-width="2"/>
+      <text x="280" y="104" text-anchor="middle" font-size="13" fill="#1f2430" font-weight="700">Coordinator</text>
+      <text x="280" y="122" text-anchor="middle" font-size="10" fill="#6b7280">allowedTools includes "Task"</text>
+      <!-- Subagent 1 -->
+      <rect x="20" y="164" width="120" height="44" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+      <text x="80" y="182" text-anchor="middle" font-size="11" fill="#1f2430" font-weight="600">Subagent 1</text>
+      <text x="80" y="198" text-anchor="middle" font-size="10" fill="#6b7280">search</text>
+      <!-- Subagent 2 -->
+      <rect x="220" y="164" width="120" height="44" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+      <text x="280" y="182" text-anchor="middle" font-size="11" fill="#1f2430" font-weight="600">Subagent 2</text>
+      <text x="280" y="198" text-anchor="middle" font-size="10" fill="#6b7280">analysis</text>
+      <!-- Subagent 3 -->
+      <rect x="420" y="164" width="120" height="44" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+      <text x="480" y="182" text-anchor="middle" font-size="11" fill="#1f2430" font-weight="600">Subagent 3</text>
+      <text x="480" y="198" text-anchor="middle" font-size="10" fill="#6b7280">synthesis</text>
+      <!-- Lines -->
+      <line x1="230" y1="136" x2="100" y2="164" stroke="#c15f3c" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <line x1="280" y1="136" x2="280" y2="164" stroke="#c15f3c" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <line x1="330" y1="136" x2="460" y2="164" stroke="#c15f3c" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <!-- User input arrow -->
+      <line x1="280" y1="20" x2="280" y2="78" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arr3)"/>
+      <text x="290" y="54" font-size="10" fill="#6b7280">User request</text>
+      <defs>
+        <marker id="arr3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#6b7280"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <h3>Coordinator Responsibilities</h3>
+  <ol>
+    <li><strong>Decompose</strong> the user's task into subtasks</li>
+    <li><strong>Select subagents dynamically</strong> — the right agent for the right subtask</li>
+    <li><strong>Delegate</strong> via the <code>Task</code> tool with full context in the prompt</li>
+    <li><strong>Aggregate and validate</strong> results returned by subagents</li>
+    <li><strong>Handle errors and retries</strong> — subagents do not retry each other</li>
+    <li><strong>Communicate</strong> the final result to the user</li>
+  </ol>
+
+  <!-- BIG CALLOUT — ISOLATED CONTEXT -->
+  <div class="callout big" style="border-color:var(--danger);background:#faeeed;margin-top:20px">
+    <strong>CRITICAL PRINCIPLE: Subagents have ISOLATED context</strong>
+    <ul style="margin:10px 0 0;padding-left:20px">
+      <li>A subagent does <strong>not</strong> inherit the coordinator's conversation history.</li>
+      <li>Subagents do <strong>not</strong> share memory with each other.</li>
+      <li>Everything the subagent needs MUST be explicitly included in its prompt.</li>
+      <li>All communication flows <em>through</em> the coordinator (enables observability and error control — subagents never talk directly to each other).</li>
+    </ul>
+  </div>
+
+  <h3>Bad vs Good Task Prompt</h3>
+  <table>
+    <thead><tr><th>Bad (no context)</th><th>Good (full context)</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>Task: "Analyze the document"</code><br><small>Subagent has zero information — cannot do useful work.</small></td>
+        <td><pre style="margin:0;font-size:.82rem">Task: "Analyze the following document.
+Document: [full document text]
+Prior search results: [results]
+Required output format: [schema]"</pre></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout trap">
+    <strong>COMMON TRAP</strong> — Exam questions describe a subagent "not having access to previous steps." The root cause is <em>always</em> the coordinator failing to pass context explicitly — NOT a subagent configuration error.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 4 — PARALLEL SPAWNING
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>4 · Parallel Task Spawning</h2>
+<div class="card">
+  <p>A coordinator can issue <strong>multiple <code>Task</code> calls in a single response turn</strong>. Those subagents execute concurrently, not sequentially. Tasks issued in separate turns run sequentially.</p>
+
+  <pre><code># One coordinator response — all three run in parallel:
+Task 1: "Search articles about Topic X.
+         Prior context: [...]
+         Output: JSON list of findings"
+Task 2: "Analyze Document Y.
+         Prior context: [...]
+         Output: structured summary"
+Task 3: "Search articles about Topic Z.
+         Prior context: [...]
+         Output: JSON list of findings"</code></pre>
+
+  <div class="callout tip">
+    <strong>EXAM TIP</strong> — Coordinator prompts should state <em>goals and quality criteria</em>, not step-by-step procedures. Step-by-step instructions create brittle subagents; goal-oriented prompts let Claude adapt. Parallel = same turn. Sequential = multiple turns.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 5 — OVERLY NARROW DECOMPOSITION
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>5 · Risk of Overly Narrow Decomposition</h2>
+<div class="card">
+  <p>The decomposition strategy lives in the coordinator. When a coordinator defines subagent scope too narrowly, subagents can each succeed at their individual task while the overall coverage <em>fails</em>.</p>
+
+  <h3>The "Creative Industries" Failure</h3>
+  <table>
+    <thead><tr><th>Step</th><th>What happened</th></tr></thead>
+    <tbody>
+      <tr><td>Coordinator decomposes "research creative industries"</td><td>Assigns Subagent 1: visual art only; Subagent 2: film only</td></tr>
+      <tr><td>Both subagents complete successfully</td><td>Each returns accurate, well-researched output</td></tr>
+      <tr><td>Final result</td><td>Music, literature, gaming, architecture — all missing</td></tr>
+      <tr><td>Root cause</td><td><strong>The coordinator</strong> failed to partition the full research space before delegating</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout trap">
+    <strong>COMMON TRAP</strong> — Exam distractors blame subagent prompts or tool access. The correct answer is always the <em>coordinator's decomposition strategy</em>. Fix: partition the full research space first, then assign non-overlapping and comprehensive slices to subagents.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 6 — HOOKS
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>6 · Hooks: Deterministic Enforcement</h2>
+<div class="card">
+  <h3>PostToolUse — Normalizing Formats</h3>
+  <p>Intercepts a tool result <em>before</em> the model sees it. Use this to normalize data from heterogeneous sources:</p>
+  <pre><code>@hook("PostToolUse")
+def normalize_dates(tool_result):
+    # Unix timestamp  →  ISO 8601
+    # "Mar 5, 2025"   →  "2025-03-05"
+    # numeric status code  →  human label
+    return normalized_result</code></pre>
+
+  <h3>PreToolUse — Blocking Policy Violations</h3>
+  <p>Intercepts an outgoing tool call before it executes:</p>
+  <pre><code>@hook("PreToolUse")
+def enforce_refund_limit(tool_call):
+    if tool_call.name == "process_refund" and tool_call.args.amount > 500:
+        return redirect_to_escalation(tool_call)
+        # Claude never sees a refund > $500 go through</code></pre>
+
+  <h3>The Cornerstone Table: Hooks vs Prompt Instructions</h3>
+  <table>
+    <thead>
+      <tr><th>Attribute</th><th>Hooks (programmatic)</th><th>Prompt instructions</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Guarantee</strong></td><td><strong>Deterministic — 100%</strong></td><td>Probabilistic — &gt;90%, not 100%</td></tr>
+      <tr><td><strong>Failure rate</strong></td><td>0% (code runs or doesn't)</td><td>Non-zero — model can misinterpret</td></tr>
+      <tr><td><strong>When to use</strong></td><td>Financial, legal, safety rules; compliance; data normalization</td><td>Style preferences, recommendations, soft guidelines</td></tr>
+      <tr><td><strong>Example</strong></td><td>Block refunds &gt; $500; verify identity before process_refund</td><td>"Try to resolve before escalating"</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout big" style="border-color:var(--warn);background:#fef9ec">
+    <strong>Rule:</strong> Whenever a compliance failure has financial, legal, or safety consequences — use hooks or programmatic preconditions. Prompts alone are insufficient.
+    <br><br>
+    <strong>Programmatic prerequisite example:</strong> Block <code>process_refund</code> entirely until <code>get_customer</code> returns a verified customer ID. This is code-level enforcement, not an instruction in the system prompt.
+  </div>
+
+  <div class="callout trap">
+    <strong>COMMON TRAP</strong> — "Add a rule to the system prompt to prevent refunds over $500" is wrong. System prompt instructions are probabilistic. The exam rewards understanding that <em>deterministic = hooks/code</em>, <em>probabilistic = prompts</em>.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 7 — TASK DECOMPOSITION STRATEGIES
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>7 · Task Decomposition Strategies</h2>
+<div class="card">
+  <h3>Decision Table: Which Strategy?</h3>
+  <table>
+    <thead>
+      <tr><th>Situation</th><th>Strategy</th><th>Rationale</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Predictable, repeatable structure (e.g., review always uses same template)</td><td><strong>Fixed pipeline (prompt chaining)</strong></td><td>Steps known up front; stability and reproducibility matter</td></tr>
+      <tr><td>Open-ended investigation (unknown scope, results shape next steps)</td><td><strong>Dynamic adaptive decomposition</strong></td><td>Subtasks generated from intermediate results</td></tr>
+      <tr><td>Code review with 10+ files</td><td><strong>Multi-pass (chaining)</strong></td><td>Per-file pass + integration pass avoids attention dilution</td></tr>
+      <tr><td>Legacy codebase — add tests (unknown coverage gaps)</td><td><strong>Dynamic adaptive</strong></td><td>Map structure first, discover gaps, prioritize by risk</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Multi-Pass Code Review (Prompt Chaining)</h3>
+  <pre><code># Pass 1 — per-file (parallel Tasks):
+Task: Analyze auth.ts      → local issues list
+Task: Analyze database.ts  → local issues list
+Task: Analyze routes.ts    → local issues list
+...
+# Pass 2 — integration (single Task with all Pass-1 results):
+Task: "Given these per-file findings: [...]
+       Identify cross-file issues: inconsistent types,
+       circular dependencies, shared-state races"</code></pre>
+
+  <div class="callout trap">
+    <strong>COMMON TRAP — Why single-pass over 14 files fails:</strong>
+    <ul>
+      <li><strong>Attention dilution</strong> — some files get deep analysis, others get a skim</li>
+      <li><strong>Inconsistent feedback</strong> — a pattern flagged in one file is silently approved in another</li>
+      <li><strong>Missed bugs</strong> — cognitive overload causes obvious errors to slip through</li>
+    </ul>
+    The fix is structural (multi-pass), not a better prompt.
+  </div>
+
+  <h3>Dynamic Adaptive Example</h3>
+  <pre><code>Goal: "Add tests to legacy codebase"
+Step 1: Map structure (Glob, Grep)
+  → Found: 3 modules untested, 2 partial coverage
+Step 2: Prioritize by risk → payments module first
+Step 3: During work: found dependency on external API
+  → Adapt: mock the external API before writing tests</code></pre>
+  <p>Each step's output drives the plan for the next step. You cannot define all steps up front — and that's fine.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SECTION 8 — SESSION STATE PREVIEW
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>8 · Session State — Preview (Full Treatment: Day 6)</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>Mechanism</th><th>What it does</th><th>When to use</th></tr></thead>
+    <tbody>
+      <tr><td><code>--resume &lt;session-name&gt;</code></td><td>Continues a named session with full prior context</td><td>Context is still current and accurate</td></tr>
+      <tr><td><code>fork_session</code></td><td>Creates an independent branch from shared context to explore alternatives in parallel</td><td>Need to compare two approaches without polluting each other's history</td></tr>
+      <tr><td>New session + structured summary</td><td>Starts fresh; the prior session's findings are passed as a prompt summary</td><td>Results are stale or context has drifted since last run</td></tr>
+    </tbody>
+  </table>
+  <div class="callout tip">
+    <strong>EXAM TIP</strong> — When prior results are stale, resuming can mislead. A new session with a crisp structured summary is often more reliable than <code>--resume</code>. Day 6 goes deep on the trade-offs.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     KEY FACTS BOX
+     ═══════════════════════════════════════════════════════════════ -->
+<div class="key-facts">
+  <h2>Key Facts — Memorize These</h2>
+  <ul>
+    <li>The ONLY reliable loop termination signal: <code>stop_reason == "end_turn"</code></li>
+    <li>Coordinator must include <code>"Task"</code> in <code>allowed_tools</code> to spawn subagents</li>
+    <li>Subagents have <strong>isolated context</strong> — no inherited history, no shared memory</li>
+    <li>All inter-agent communication flows through the coordinator</li>
+    <li>Parallel subagents = multiple <code>Task</code> calls in <strong>one coordinator response turn</strong></li>
+    <li>Hooks = <strong>deterministic (100%)</strong>; prompt instructions = <strong>probabilistic (&gt;90%, not 100%)</strong></li>
+    <li><code>PostToolUse</code> normalizes results before the model sees them (e.g., Unix → ISO 8601)</li>
+    <li><code>PreToolUse</code> blocks outgoing calls (e.g., refund &gt; $500 → escalation)</li>
+    <li>Financial / legal / safety rules → hooks, not prompts</li>
+    <li>Fixed pipeline (chaining): predictable, repeatable steps known up front</li>
+    <li>Dynamic adaptive: open-ended investigation, subtasks emerge from prior results</li>
+    <li>Multi-pass code review: per-file pass first, then cross-file integration pass</li>
+    <li>Narrow decomposition failure → root cause is the <strong>coordinator</strong>, not subagents</li>
+    <li>Coordinator prompts: goals + quality criteria, NOT step-by-step procedures</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     FLASHCARDS
+     ═══════════════════════════════════════════════════════════════ -->
+<h2>Flashcards</h2>
+
+<details class="flash">
+  <summary>What is the ONLY reliable signal that an agentic loop has completed?</summary>
+  <div><code>stop_reason == "end_turn"</code>. Text content, iteration counts, and parsed phrases are all unreliable.</div>
+</details>
+
+<details class="flash">
+  <summary>What happens in the loop when <code>stop_reason == "tool_use"</code>?</summary>
+  <div>Execute the requested tool, append the <code>tool_result</code> to the conversation history, and send the updated messages back to Claude. Keep looping.</div>
+</details>
+
+<details class="flash">
+  <summary>Why is parsing assistant text for "Task completed" an anti-pattern?</summary>
+  <div>The model can produce any text at any time — including during intermediate steps. Text is not a control signal; <code>stop_reason</code> is.</div>
+</details>
+
+<details class="flash">
+  <summary>What parameter in <code>AgentDefinition</code> enforces least privilege?</summary>
+  <div><code>allowed_tools</code> — list only the tools the agent actually needs. Keep coordinators' list minimal too, and always include <code>"Task"</code> if the coordinator spawns subagents.</div>
+</details>
+
+<details class="flash">
+  <summary>What must a coordinator's <code>allowed_tools</code> include to spawn subagents?</summary>
+  <div>The string <code>"Task"</code>. Without it, the coordinator cannot call the Task tool and cannot delegate work to subagents.</div>
+</details>
+
+<details class="flash">
+  <summary>Why do subagents have "isolated context"?</summary>
+  <div>Each subagent call is a fresh session with no access to the coordinator's conversation history or to other subagents' runs. Everything must be explicitly passed in the Task prompt.</div>
+</details>
+
+<details class="flash">
+  <summary>A subagent returns incorrect output because it "didn't know what was found earlier." Whose fault is it?</summary>
+  <div>The coordinator's. It failed to include the prior findings in the subagent's Task prompt. Context passing is the coordinator's responsibility.</div>
+</details>
+
+<details class="flash">
+  <summary>How do you run three subagent Tasks in parallel (not sequentially)?</summary>
+  <div>Issue all three <code>Task</code> calls in a single coordinator response turn. Tasks issued in separate turns run sequentially.</div>
+</details>
+
+<details class="flash">
+  <summary>What is the difference between <code>PostToolUse</code> and <code>PreToolUse</code> hooks?</summary>
+  <div><code>PostToolUse</code> intercepts the tool result before the model consumes it (normalization). <code>PreToolUse</code> intercepts the outgoing tool call before it executes (blocking/redirecting policy violations).</div>
+</details>
+
+<details class="flash">
+  <summary>Why can't a system prompt instruction guarantee a refund cap of $500?</summary>
+  <div>Prompt instructions are probabilistic — &gt;90% compliance, not 100%. For financial rules requiring deterministic enforcement, use a <code>PreToolUse</code> hook (code-level precondition).</div>
+</details>
+
+<details class="flash">
+  <summary>When should you choose a fixed pipeline (prompt chaining) over dynamic decomposition?</summary>
+  <div>When the task structure is predictable and all steps are known up front (e.g., always: extract → validate → enrich → output). Use dynamic decomposition for open-ended investigation where scope is unknown.</div>
+</details>
+
+<details class="flash">
+  <summary>Why does a single-pass review of 14 files fail?</summary>
+  <div>Attention dilution (some files get deep analysis, others get skimmed), inconsistent feedback (same pattern flagged in one file, ignored in another), and missed bugs from cognitive overload.</div>
+</details>
+
+<details class="flash">
+  <summary>What is the multi-pass code review pattern?</summary>
+  <div>Pass 1: parallel per-file Tasks that list local issues. Pass 2: a single integration Task that receives all Pass-1 findings and identifies cross-file problems (type inconsistencies, circular deps, etc.).</div>
+</details>
+
+<details class="flash">
+  <summary>What is the root cause when a coordinator's research is incomplete despite all subagents succeeding?</summary>
+  <div>Overly narrow decomposition by the coordinator — it assigned subsets of the domain (e.g., visual art and film only) without ensuring full coverage. Fix: partition the complete research space before delegating.</div>
+</details>
+
+<details class="flash">
+  <summary>What does <code>fork_session</code> do and when is it useful?</summary>
+  <div>Creates an independent investigation branch from shared context. Use it to explore two approaches in parallel without each run polluting the other's history. Full coverage on Day 6.</div>
+</details>
+
+<details class="flash">
+  <summary>What programmatic precondition pattern guarantees workflow ordering?</summary>
+  <div>Block a downstream call at the code/hook level until a prior step completes. Example: block <code>process_refund</code> until <code>get_customer</code> returns a verified ID. A system prompt ordering instruction is not sufficient.</div>
+</details>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SELF-QUIZ
+     ═══════════════════════════════════════════════════════════════ -->
+<div class="quiz-section">
+  <h2>Self-Quiz — 8 Questions</h2>
+
+  <!-- Q1 -->
+  <fieldset class="q" data-answer="c">
+    <legend>Q1. An agentic loop receives a response where the assistant output contains the phrase "I have finished your task." What should your code do?</legend>
+    <label><input type="radio" name="q1" value="a"> A. Stop the loop — the task is complete.</label>
+    <label><input type="radio" name="q1" value="b"> B. Increment a counter; stop after 3 such phrases.</label>
+    <label><input type="radio" name="q1" value="c"> C. Ignore the text; continue checking <code>stop_reason</code> to determine whether to loop or stop.</label>
+    <label><input type="radio" name="q1" value="d"> D. Log a warning and restart the loop from the beginning.</label>
+    <div class="expl">
+      <strong>C is correct.</strong> The only reliable completion signal is <code>stop_reason == "end_turn"</code>.<br>
+      <ul>
+        <li><strong>A</strong> — Text content is not a control signal. The model can produce this phrase mid-task.</li>
+        <li><strong>B</strong> — Counting phrases is still text-parsing. Still wrong.</li>
+        <li><strong>D</strong> — Restarting discards all progress and is never the right answer here.</li>
+      </ul>
+    </div>
+  </fieldset>
+
+  <!-- Q2 -->
+  <fieldset class="q" data-answer="b">
+    <legend>Q2. You configure a coordinator agent with <code>allowed_tools=["get_customer", "lookup_order"]</code>. The coordinator attempts to delegate a subtask using the <code>Task</code> tool. What happens?</legend>
+    <label><input type="radio" name="q2" value="a"> A. The coordinator delegates successfully because coordinators can always call Task.</label>
+    <label><input type="radio" name="q2" value="b"> B. The Task call is blocked — <code>"Task"</code> is not in <code>allowed_tools</code>.</label>
+    <label><input type="radio" name="q2" value="c"> C. The coordinator spawns the subagent but its results are discarded.</label>
+    <label><input type="radio" name="q2" value="d"> D. The system prompt overrides tool restrictions and allows the call.</label>
+    <div class="expl">
+      <strong>B is correct.</strong> <code>allowed_tools</code> is a hard constraint. If <code>"Task"</code> is absent, the coordinator cannot spawn subagents regardless of role.<br>
+      <ul>
+        <li><strong>A</strong> — No special coordinator privilege exists. Tool access is governed by <code>allowed_tools</code> exclusively.</li>
+        <li><strong>C</strong> — The call never executes; it isn't a matter of discarded results.</li>
+        <li><strong>D</strong> — System prompts are probabilistic guidance; they cannot override programmatic tool access lists.</li>
+      </ul>
+    </div>
+  </fieldset>
+
+  <!-- Q3 -->
+  <fieldset class="q" data-answer="d">
+    <legend>Q3. A subagent returns an analysis that ignores all prior search results gathered by the coordinator. The most likely root cause is:</legend>
+    <label><input type="radio" name="q3" value="a"> A. The subagent's <code>system_prompt</code> did not mention the search results.</label>
+    <label><input type="radio" name="q3" value="b"> B. The subagent's <code>allowed_tools</code> was too restrictive.</label>
+    <label><input type="radio" name="q3" value="c"> C. Subagents share context automatically so the data should have been available.</label>
+    <label><input type="radio" name="q3" value="d"> D. The coordinator did not include the prior search results in the Task prompt.</label>
+    <div class="expl">
+      <strong>D is correct.</strong> Subagents have isolated context. They cannot see the coordinator's history. The coordinator must explicitly pass everything the subagent needs.<br>
+      <ul>
+        <li><strong>A</strong> — The system prompt rarely holds dynamic task data; that belongs in the Task prompt.</li>
+        <li><strong>B</strong> — Tool access has nothing to do with reading context from the coordinator.</li>
+        <li><strong>C</strong> — False. Context isolation is a fundamental property of subagents.</li>
+      </ul>
+    </div>
+  </fieldset>
+
+  <!-- Q4 -->
+  <fieldset class="q" data-answer="a">
+    <legend>Q4. A coordinator needs three independent research Tasks to run as fast as possible. How should it issue the Task calls?</legend>
+    <label><input type="radio" name="q4" value="a"> A. All three in a single coordinator response turn.</label>
+    <label><input type="radio" name="q4" value="b"> B. One per turn, waiting for each result before issuing the next.</label>
+    <label><input type="radio" name="q4" value="c"> C. Use three separate coordinator agents, each issuing one Task.</label>
+    <label><input type="radio" name="q4" value="d"> D. Set <code>parallel=True</code> in <code>AgentDefinition</code>.</label>
+    <div class="expl">
+      <strong>A is correct.</strong> Multiple Task calls issued in one coordinator response turn run concurrently.<br>
+      <ul>
+        <li><strong>B</strong> — Issuing Tasks sequentially across turns forces serial execution — no concurrency.</li>
+        <li><strong>C</strong> — Unnecessary complexity; a single coordinator issuing parallel Tasks is the correct pattern.</li>
+        <li><strong>D</strong> — No such parameter exists in <code>AgentDefinition</code>.</li>
+      </ul>
+    </div>
+  </fieldset>
+
+  <!-- Q5 -->
+  <fieldset class="q" data-answer="b">
+    <legend>Q5. Your system must guarantee that no refund above $500 is ever processed. Which approach provides that guarantee?</legend>
+    <label><input type="radio" name="q5" value="a"> A. Add to the system prompt: "Never process refunds above $500."</label>
+    <label><input type="radio" name="q5" value="b"> B. Implement a <code>PreToolUse</code> hook that intercepts and redirects <code>process_refund</code> calls where <code>amount &gt; 500</code>.</label>
+    <label><input type="radio" name="q5" value="c"> C. Lower the model temperature to reduce the chance of policy violations.</label>
+    <label><input type="radio" name="q5" value="d"> D. Add the rule to both the system prompt and the user-turn message to reinforce it.</label>
+    <div class="expl">
+      <strong>B is correct.</strong> Hooks are deterministic (100%). No refund over $500 can slip through because the code intercepts it before execution.<br>
+      <ul>
+        <li><strong>A</strong> — Prompt instructions are probabilistic (&gt;90%, not 100%). Not acceptable for financial compliance.</li>
+        <li><strong>C</strong> — Temperature controls randomness in token sampling, not tool call decisions or policy adherence.</li>
+        <li><strong>D</strong> — Doubling up on probabilistic instructions gives two &gt;90% checks, not a 100% guarantee.</li>
+      </ul>
+    </div>
+  </fieldset>
+
+  <!-- Q6 -->
+  <fieldset class="q" data-answer="c">
+    <legend>Q6. A coordinator is tasked with researching "the global creative industries." It spawns Subagent A for visual arts and Subagent B for film. Both return excellent, accurate reports. The final synthesis is nonetheless judged incomplete. What is the root cause?</legend>
+    <label><input type="radio" name="q6" value="a"> A. Subagent A and B lacked adequate tools to broaden their search.</label>
+    <label><input type="radio" name="q6" value="b"> B. The subagents should have communicated with each other to identify gaps.</label>
+    <label><input type="radio" name="q6" value="c"> C. The coordinator decomposed the research space too narrowly and left sectors (music, gaming, literature) unassigned.</label>
+    <label><input type="radio" name="q6" value="d"> D. The coordinator should have used dynamic decomposition instead of fixed pipelines.</label>
+    <div class="expl">
+      <strong>C is correct.</strong> The coordinator owns decomposition. Subagents succeeded at their assigned scopes — the problem is that the coordinator's partition did not cover the full domain.<br>
+      <ul>
+        <li><strong>A</strong> — Tools are irrelevant here; the subagents were not even asked to cover the missing sectors.</li>
+        <li><strong>B</strong> — Subagents do not communicate with each other; all communication flows through the coordinator.</li>
+        <li><strong>D</strong> — Dynamic vs fixed is a separate dimension. The issue here is coverage, not adaptability.</li>
+      </ul>
+    </div>
+  </fieldset>
+
+  <!-- Q7 -->
+  <fieldset class="q" data-answer="d">
+    <legend>Q7. You are reviewing a pull request that touches 12 files. Which approach produces the most consistent, thorough feedback?</legend>
+    <label><input type="radio" name="q7" value="a"> A. Send all 12 files in a single prompt with maximum context window.</label>
+    <label><input type="radio" name="q7" value="b"> B. Ask the model to focus only on the 3 most important files.</label>
+    <label><input type="radio" name="q7" value="c"> C. Run separate single-file prompts sequentially and concatenate results.</label>
+    <label><input type="radio" name="q7" value="d"> D. Run parallel per-file Tasks (Pass 1), then a single integration Task with all Pass-1 findings (Pass 2).</label>
+    <div class="expl">
+      <strong>D is correct.</strong> Multi-pass: per-file Tasks run in parallel for consistent depth, then a cross-file integration pass catches dependency-level issues.<br>
+      <ul>
+        <li><strong>A</strong> — Single-pass over 12 files causes attention dilution and inconsistent feedback depth.</li>
+        <li><strong>B</strong> — Limits coverage; you miss issues in the other 9 files.</li>
+        <li><strong>C</strong> — Sequential single-file prompts have no integration pass — cross-file bugs are invisible.</li>
+      </ul>
+    </div>
+  </fieldset>
+
+  <!-- Q8 -->
+  <fieldset class="q" data-answer="a">
+    <legend>Q8. Your workflow must ensure that <code>process_refund</code> is never called before <code>get_customer</code> has returned a verified ID. Which mechanism enforces this most reliably?</legend>
+    <label><input type="radio" name="q8" value="a"> A. A programmatic precondition that blocks <code>process_refund</code> until the verified ID is present in the session state.</label>
+    <label><input type="radio" name="q8" value="b"> B. A system prompt instruction ordering the steps: "Always call get_customer before process_refund."</label>
+    <label><input type="radio" name="q8" value="c"> C. A <code>PostToolUse</code> hook on <code>get_customer</code> that sets a flag the model can observe.</label>
+    <label><input type="radio" name="q8" value="d"> D. Include the ordering rule in both the user message and the system prompt.</label>
+    <div class="expl">
+      <strong>A is correct.</strong> Programmatic preconditions are deterministic — the call physically cannot execute unless the condition is satisfied.<br>
+      <ul>
+        <li><strong>B</strong> — Prompt instructions are probabilistic. The model can misorder steps under certain inputs.</li>
+        <li><strong>C</strong> — A PostToolUse hook sets a flag, but the model still needs to choose to observe it — probabilistic. A precondition that <em>blocks</em> the call is stronger.</li>
+        <li><strong>D</strong> — Duplicating probabilistic instructions yields two probabilistic checks, not a deterministic one.</li>
+      </ul>
+    </div>
+  </fieldset>
+
+  <button class="check-btn" onclick="checkQuiz()">Check Answers</button>
+  <div class="score-box" id="score-box" style="display:none"></div>
+</div>
+
+<!-- FOOTER NAV -->
+<div class="footer-nav">
+  <a href="day-02.html">← Day 2</a>
+  <span class="day-counter">Day 3 of 10</span>
+  <a href="day-04.html">Day 4 →</a>
+</div>
+
+</div><!-- .wrap -->
+
+<script>
+function checkQuiz(){
+  const qs=document.querySelectorAll('fieldset.q');
+  let correct=0;
+  qs.forEach(function(fs){
+    const ans=fs.dataset.answer;
+    const sel=fs.querySelector('input:checked');
+    const expl=fs.querySelector('.expl');
+    fs.classList.remove('correct','incorrect');
+    if(sel){
+      if(sel.value===ans){fs.classList.add('correct');correct++;}
+      else{fs.classList.add('incorrect');}
+    } else {
+      fs.classList.add('incorrect');
+    }
+    if(expl) expl.style.display='block';
+  });
+  const total=qs.length;
+  const pct=Math.round(correct/total*100);
+  const verdict=pct>=80?'Exam-ready for this topic! Keep it up.':'Review the sections above, then retry.';
+  const box=document.getElementById('score-box');
+  box.style.display='block';
+  box.innerHTML='Score: '+correct+' / '+total+' ('+pct+'%) — '+verdict;
+  box.style.color=pct>=80?'var(--ok)':'var(--danger)';
+  box.scrollIntoView({behavior:'smooth',block:'center'});
+}
+</script>
+</body>
+</html>

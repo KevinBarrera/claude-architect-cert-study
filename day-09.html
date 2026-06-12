@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 9 — Mock Exam I | Claude Certified Architect – Foundations</title>
+<style>
+:root{
+  --bg:#f7f5f2; --surface:#ffffff; --ink:#1f2430; --muted:#6b7280;
+  --accent:#c15f3c; --accent-soft:#f6e3da; --ok:#2e7d52; --warn:#b45309;
+  --danger:#b3403a; --code-bg:#23272e; --border:#e5e0d8;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:18px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:.88rem}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.93rem}
+th{background:var(--accent-soft);text-align:left}
+th,td{border:1px solid var(--border);padding:8px 12px;vertical-align:top}
+.callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+.callout.tip{border-color:var(--ok);background:#edf6f0}
+.callout.trap{border-color:var(--danger);background:#faeeed}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:600;margin-right:6px}
+details.flash{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin:10px 0}
+details.flash summary{cursor:pointer;font-weight:600}
+details.flash[open] summary{margin-bottom:10px;color:var(--accent)}
+
+/* header */
+.header{background:#23272e;color:#fff;padding:20px 0}
+.header-inner{max-width:880px;margin:0 auto;padding:0 20px}
+.header-inner h1{margin:0 0 6px;font-size:1.05rem;color:#a8b3c4;font-weight:400}
+.header-inner h2{margin:0 0 10px;font-size:1.45rem;font-weight:700}
+.header-inner h2 span{color:var(--accent)}
+.header-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* progress strip */
+.progress-strip{display:flex;gap:4px;margin:18px 0}
+.seg{height:8px;flex:1;border-radius:4px;background:var(--border)}
+.seg.done{background:var(--accent)}
+.seg.current{background:var(--accent);opacity:.6}
+
+/* objectives */
+.obj-list{list-style:none;padding:0;margin:0}
+.obj-list li{padding:6px 0 6px 26px;position:relative;border-bottom:1px solid var(--border)}
+.obj-list li:last-child{border-bottom:none}
+.obj-list li::before{content:"→";position:absolute;left:4px;color:var(--accent);font-weight:700}
+
+/* playbook table */
+.playbook-table td:first-child{font-weight:600;white-space:nowrap;color:var(--accent)}
+.smell-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.smell{background:#faeeed;border:1px solid #e8b4b1;border-radius:6px;
+  padding:3px 10px;font-size:.84rem;font-family:ui-monospace,monospace;color:var(--danger)}
+
+/* section headings */
+h2.section{font-size:1.3rem;margin:32px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--accent-soft)}
+h3.subsection{font-size:1.08rem;margin:24px 0 8px;color:var(--accent)}
+
+/* flashcard answer block */
+details.flash .ans{background:#f0f4ff;border-left:3px solid #4a6fa5;border-radius:6px;padding:10px 14px;margin-top:6px}
+details.flash .why-wrong{margin-top:8px;padding:8px 12px;background:var(--accent-soft);border-radius:6px;font-size:.9rem}
+details.flash .correct-tag{display:inline-block;background:#d4edda;color:var(--ok);
+  border-radius:4px;padding:1px 8px;font-size:.8rem;font-weight:700;margin-right:6px}
+
+/* mock exam */
+.scenario-header{background:#23272e;color:#fff;border-radius:10px;
+  padding:14px 20px;margin:28px 0 16px;font-size:1.1rem;font-weight:700}
+.scenario-header span{color:var(--accent)}
+fieldset.q{border:2px solid var(--border);border-radius:10px;padding:16px 20px;
+  margin:14px 0;background:var(--surface)}
+fieldset.q legend{font-weight:700;color:var(--ink);padding:0 6px;font-size:.93rem}
+fieldset.q .situation{background:#f5f4f1;border-radius:6px;padding:10px 14px;
+  margin-bottom:12px;font-size:.92rem;color:var(--ink);border-left:3px solid var(--border)}
+fieldset.q label{display:block;padding:6px 4px;cursor:pointer;border-radius:6px;transition:background .15s}
+fieldset.q label:hover{background:var(--accent-soft)}
+fieldset.q input[type=radio]{margin-right:8px;accent-color:var(--accent)}
+.expl{display:none;margin-top:12px;padding:12px 16px;border-radius:8px;
+  background:#edf6f0;border-left:3px solid var(--ok);font-size:.9rem}
+.expl .why-wrong{margin-top:8px;padding:8px 12px;background:#fff3e0;
+  border-left:3px solid var(--warn);border-radius:6px;font-size:.88rem}
+fieldset.q.correct{border-color:var(--ok);background:#f0faf4}
+fieldset.q.incorrect{border-color:var(--danger);background:#fff7f7}
+
+.check-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;
+  padding:12px 32px;font-size:1rem;font-weight:700;cursor:pointer;margin:20px 0;display:block}
+.check-btn:hover{background:#a84e2c}
+.score-box{background:var(--surface);border:2px solid var(--border);border-radius:12px;
+  padding:20px 24px;margin:20px 0;font-size:1.1rem}
+.score-box .num{font-size:2.2rem;font-weight:800;color:var(--accent)}
+.score-box .verdict{margin-top:6px;font-size:.95rem;color:var(--muted)}
+.score-box.pass{border-color:var(--ok)}
+.score-box.fail{border-color:var(--danger)}
+
+.pacing-note{background:#fff8f0;border:1px solid #f0d9b0;border-radius:8px;
+  padding:12px 16px;margin-bottom:20px;font-size:.92rem}
+
+/* footer nav */
+.footer-nav{display:flex;justify-content:space-between;align-items:center;
+  margin-top:48px;padding-top:20px;border-top:1px solid var(--border)}
+.footer-nav a{color:var(--accent);text-decoration:none;font-weight:600}
+.footer-nav a:hover{text-decoration:underline}
+.footer-nav .day-label{color:var(--muted);font-size:.9rem}
+
+@media(max-width:600px){
+  .header-inner h2{font-size:1.2rem}
+  fieldset.q{padding:12px}
+  .playbook-table td:first-child{white-space:normal}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ HEADER ═══ -->
+<div class="header">
+  <div class="header-inner">
+    <h1>Claude Certified Architect – Foundations</h1>
+    <h2><span>Day 9</span> of 10 — Mock Exam I — Multi-Agent Research &amp; CI/CD</h2>
+    <div class="header-meta">
+      <span class="badge">⏱ ~2.5 h</span>
+      <span class="badge">All Domains</span>
+      <span class="badge">Practice</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ═══════════════════════════════════════════ PROGRESS ═══ -->
+<div class="progress-strip">
+  <div class="seg done"></div>
+  <div class="seg done"></div>
+  <div class="seg done"></div>
+  <div class="seg done"></div>
+  <div class="seg done"></div>
+  <div class="seg done"></div>
+  <div class="seg done"></div>
+  <div class="seg done"></div>
+  <div class="seg current"></div>
+  <div class="seg"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ OBJECTIVES ═══ -->
+<div class="card">
+  <h3 style="margin-top:0">Learning Objectives</h3>
+  <ul class="obj-list">
+    <li>Apply the distractor playbook to eliminate wrong answers in &lt;10 seconds per question</li>
+    <li>Diagnose root causes versus symptoms in multi-agent and CI/CD scenarios</li>
+    <li>Distinguish when to use deterministic controls (hooks, tool constraints) versus prompt-based fixes</li>
+    <li>Decide correct API strategy (synchronous vs. Message Batches) based on latency requirements</li>
+    <li>Identify "smell" phrases in answer options that almost always signal a wrong answer</li>
+    <li>Score ≥ 24/30 (≈ 720 pass-level equivalent) on a timed 30-question mock exam</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════ DISTRACTOR PLAYBOOK ═══ -->
+<h2 class="section">1. The Distractor Playbook</h2>
+<p>The exam is <strong>distractor-driven</strong>. Three wrong answers are designed to look plausible. Internalizing these eight heuristics lets you eliminate distractors before fully analyzing the correct answer.</p>
+
+<div class="card">
+<table class="playbook-table">
+  <thead>
+    <tr>
+      <th style="width:30%">Heuristic</th>
+      <th>What it means</th>
+      <th>Canonical example</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>(a) Fix the ROOT CAUSE</td>
+      <td>The correct answer addresses <em>why</em> the failure happens, not just its visible symptom. Symptom patches are always wrong answers.</td>
+      <td>Tool misrouting caused by overlapping names → rename and rewrite descriptions, not add routing classifier (Q7, Practice)</td>
+    </tr>
+    <tr>
+      <td>(b) Deterministic beats probabilistic for critical rules</td>
+      <td>When a business rule MUST be enforced (e.g. tool call ordering), use software constraints (preconditions, tool validation, hooks) not prompt instructions or few-shot examples.</td>
+      <td>Agent skips <code>get_customer</code> → programmatic precondition blocks <code>lookup_order</code> until customer ID obtained (Worked Q1)</td>
+    </tr>
+    <tr>
+      <td>(c) Lowest-effort, highest-leverage fix FIRST</td>
+      <td>Fix in this order: tool/prompt descriptions → few-shot examples → classifiers/new agents. Never jump to classifiers when descriptions are the problem.</td>
+      <td>Agent confuses tools with similar names → expand tool descriptions first (Worked Q2)</td>
+    </tr>
+    <tr>
+      <td>(d) Least privilege for tools</td>
+      <td>Give agents the narrowest tool that does the job. Replace general-purpose tools with scoped tools; never give a subagent tools it will abuse.</td>
+      <td><code>fetch_url</code> misused for web search → replace with <code>load_document</code> that validates document-format URLs (Practice Q10)</td>
+    </tr>
+    <tr>
+      <td>(e) Structured context beats generic status</td>
+      <td>Error messages, handoff objects, and partial results should carry <em>structured detail</em> (failure type, query, partial results, alternatives) — never swallow errors or return generic strings.</td>
+      <td>Subagent timeout → return structured error context with failure type + partial results; never return empty set marked as success (Worked Q8, Practice Q9)</td>
+    </tr>
+    <tr>
+      <td>(f) Over-engineering is almost always wrong</td>
+      <td>Options involving new agents, classifiers, vector DBs, larger models, or cross-agent shared state are distractors unless the question specifically requires that capability.</td>
+      <td>Attention dilution on 14-file PR → split into focused passes, NOT switch to bigger model (Worked Q12)</td>
+    </tr>
+    <tr>
+      <td>(g) Don't shift burden to humans or other systems</td>
+      <td>Requiring developers to split PRs, mandating users to restructure their input, or pre-filtering before analysis are burden-shifting distractors.</td>
+      <td>Large PR review → focused passes by the system; NOT require developers to submit ≤4 files (Worked Q12, Practice Q27)</td>
+    </tr>
+    <tr>
+      <td>(h) Preserve partial work — never abort everything</td>
+      <td>When a subagent fails or data is incomplete, continue with what you have and annotate gaps. Terminating entire workflows is always wrong.</td>
+      <td>3 of 5 source categories succeed → synthesis with coverage annotations, NOT return error or abort (Practice Q5)</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout trap">
+  <strong>INSTANT-DISQUALIFY "Smell" Phrases</strong> — If you see these in an answer option, eliminate it unless it is the <em>only</em> remaining option after applying the heuristics above.
+  <div class="smell-list">
+    <span class="smell">train a classifier</span>
+    <span class="smell">switch to a bigger model</span>
+    <span class="smell">terminate the workflow</span>
+    <span class="smell">mark as success</span>
+    <span class="smell">--batch flag</span>
+    <span class="smell">CLAUDE_HEADLESS</span>
+    <span class="smell">shared-state mechanism</span>
+    <span class="smell">automatic retries with generic status</span>
+    <span class="smell">require developers to split</span>
+    <span class="smell">uniform strictness reduction</span>
+    <span class="smell">condense everything to &lt;N tokens first</span>
+    <span class="smell">redirect stdin from /dev/null</span>
+  </div>
+</div>
+
+<div class="callout tip">
+  <strong>EXAM TIP — Batch API Decision Rule</strong><br>
+  Always ask: <em>Is a developer (or any human) actively waiting for this result?</em><br>
+  YES → synchronous call required. NO (overnight, weekly, scheduled) → Message Batches API is correct (50% savings, up to 24 h latency).
+</div>
+
+<!-- ═══════════════════════════════════════════ WORKED EXAMPLES ═══ -->
+<h2 class="section">2. Worked Examples Review (12 Official Questions)</h2>
+<p>Each card shows the scenario condensed + question stem. Expand to see the correct answer and why every distractor fails.</p>
+
+<!-- Q1 -->
+<details class="flash">
+  <summary>WQ1 · Customer Support Agent — Agent skips <code>get_customer</code> 12% of the time, causing wrong refunds. What is the most effective fix?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>A — Add a programmatic precondition</strong> that blocks <code>lookup_order</code> and <code>process_refund</code> until a customer ID is obtained from <code>get_customer</code>.<br><br>
+    <strong>Why A wins:</strong> Critical business logic that must <em>never</em> be skipped requires a <em>deterministic</em> guarantee. Software enforces the invariant; prompts cannot.
+    <div class="why-wrong">
+      <strong>Why B/C fail (improve system prompt / add few-shot examples):</strong> Both are probabilistic — they reduce the error rate but cannot eliminate it. The 12% failure rate demands zero tolerance, not lower tolerance.<br>
+      <strong>Why D fails (routing classifier):</strong> A classifier addresses which agent to call, not the order in which tools within an agent must be called. Wrong layer.
+    </div>
+  </div>
+</details>
+
+<!-- Q2 -->
+<details class="flash">
+  <summary>WQ2 · Customer Support Agent — Agent often calls the wrong tool (tools have minimal, similar descriptions). What is the first step?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>B — Expand each tool's description</strong> with input formats, usage examples, and clear boundaries.<br><br>
+    <strong>Why B wins:</strong> Tool descriptions are the model's <em>primary</em> selection mechanism. This is the lowest-effort, highest-impact fix at the root cause.
+    <div class="why-wrong">
+      <strong>Why A fails (few-shot examples):</strong> Adds tokens without addressing the root cause — the descriptions are still ambiguous.<br>
+      <strong>Why C fails (routing layer):</strong> Over-engineering; a classifier to route what tool descriptions should distinguish is unnecessary complexity.<br>
+      <strong>Why D fails (merge the tools):</strong> Requires more engineering effort than improving descriptions, and conflates distinct capabilities.
+    </div>
+  </div>
+</details>
+
+<!-- Q3 -->
+<details class="flash">
+  <summary>WQ3 · Customer Support Agent — Resolves only 55% of issues; escalates simple cases AND tries to handle complex policy exceptions autonomously. How do you improve calibration?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>A — Add explicit escalation criteria with few-shot examples</strong> showing which cases to handle vs. escalate.<br><br>
+    <strong>Why A wins:</strong> It directly addresses the root cause — unclear decision boundaries — by providing concrete rules and examples that define the escalation threshold.
+    <div class="why-wrong">
+      <strong>Why B fails (self-rated confidence 1–10):</strong> Models can be confidently wrong. A confidence number is not a reliable proxy for actual complexity.<br>
+      <strong>Why C fails (classifier on historical data):</strong> Over-engineering; explicit criteria are simpler, faster to deploy, and easier to maintain.<br>
+      <strong>Why D fails (sentiment analysis):</strong> Sentiment measures emotional tone, not case complexity. Different problem entirely.
+    </div>
+  </div>
+</details>
+
+<!-- Q4 -->
+<details class="flash">
+  <summary>WQ4 · Claude Code — You need a custom <code>/review</code> command available to the whole team when they clone the repo. Where should the command file live?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>A — <code>.claude/commands/</code> in the project repository.</strong><br><br>
+    <strong>Why A wins:</strong> Project commands in <code>.claude/commands/</code> are version-controlled and automatically available to everyone who clones the repo.
+    <div class="why-wrong">
+      <strong>Why B fails (<code>~/.claude/commands/</code>):</strong> That path is for personal/user-level commands; teammates will not have them.<br>
+      <strong>Why C fails (root <code>CLAUDE.md</code>):</strong> <code>CLAUDE.md</code> is for instructions and context, not for defining slash commands.<br>
+      <strong>Why D fails (<code>.claude/config.json</code>):</strong> This path/format does not exist in Claude Code.
+    </div>
+  </div>
+</details>
+
+<!-- Q5 -->
+<details class="flash">
+  <summary>WQ5 · Claude Code — Restructuring a monolith into microservices (dozens of files, service-boundary decisions). What approach should you use?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>A — Planning mode:</strong> explore the codebase, understand dependencies, design an approach before writing any code.<br><br>
+    <strong>Why A wins:</strong> Planning mode is purpose-built for large architectural changes with multiple viable approaches and significant rework cost if the wrong approach is chosen.
+    <div class="why-wrong">
+      <strong>Why B fails (direct execution incrementally):</strong> Risks expensive rework because service boundaries must be understood holistically before the first cut.<br>
+      <strong>Why C fails (direct execution with up-front instructions):</strong> Assumes you already know the full structure before exploring it — a false assumption.<br>
+      <strong>Why D fails (start direct, switch to planning when hard):</strong> Reactive; by the time planning is triggered, code changes may already be partially committed and hard to undo.
+    </div>
+  </div>
+</details>
+
+<!-- Q6 -->
+<details class="flash">
+  <summary>WQ6 · Claude Code — Codebase with different conventions per area (React, API, DB); tests co-located with code; want conventions applied automatically per file path. Best approach?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>A — <code>.claude/rules/</code> files with YAML frontmatter and glob patterns.</strong><br><br>
+    <strong>Why A wins:</strong> Glob patterns (e.g., <code>**/*.test.tsx</code>) enable automatic, path-scoped convention application — exactly the requirement.
+    <div class="why-wrong">
+      <strong>Why B fails (everything in root <code>CLAUDE.md</code>):</strong> Relies on the model inferring which rules apply to which files; not automatic or reliable.<br>
+      <strong>Why C fails (skills in <code>.claude/skills/</code>):</strong> Skills are invoked manually on-demand; they do not apply automatically based on file path.<br>
+      <strong>Why D fails (<code>CLAUDE.md</code> in every directory):</strong> Becomes unmanageable when tests are spread across many directories rather than co-located under one folder.
+    </div>
+  </div>
+</details>
+
+<!-- Q7 -->
+<details class="flash">
+  <summary>WQ7 · Multi-Agent Research — System researches "AI impact on creative industries" but reports cover only visual art. Coordinator decomposed into "AI in digital art / graphic design / photography." Root cause?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>B — The coordinator's task decomposition was too narrow.</strong><br><br>
+    <strong>Why B wins:</strong> Logs confirm the coordinator decomposed "creative industries" only into visual subtopics. All subagents executed their assigned work correctly — the problem was what they were assigned.
+    <div class="why-wrong">
+      <strong>Why A fails (synthesis agent does not detect gaps):</strong> The synthesis agent can only synthesize what it receives; it cannot fill in subtopics never researched.<br>
+      <strong>Why C fails (web-search agent insufficiently thorough):</strong> Searching for "AI in graphic design" cannot find literature about film — it was never asked to.<br>
+      <strong>Why D fails (document analysis filters non-visual sources):</strong> No evidence of this; the decomposition is the documented root cause.
+    </div>
+  </div>
+</details>
+
+<!-- Q8 -->
+<details class="flash">
+  <summary>WQ8 · Multi-Agent Research — Web-search subagent times out. Which error-propagation approach best enables intelligent coordinator recovery?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>A — Return structured error context:</strong> failure type, query executed, partial results, and potential alternative approaches.<br><br>
+    <strong>Why A wins:</strong> The coordinator needs full context to choose among retry-with-modified-query, alternative approach, or continue-with-partial. Structured data enables that decision.
+    <div class="why-wrong">
+      <strong>Why B fails (exponential backoff + generic "search unavailable"):</strong> Exhausts retries silently then returns an opaque string. The coordinator cannot make an informed recovery decision with no context.<br>
+      <strong>Why C fails (return empty result marked as success):</strong> Masks the failure entirely. Downstream synthesis will not know data is missing.<br>
+      <strong>Why D fails (propagate exception, terminate workflow):</strong> Destroys all partial work from other subagents that may have succeeded.
+    </div>
+  </div>
+</details>
+
+<!-- Q9 -->
+<details class="flash">
+  <summary>WQ9 · Multi-Agent Research — Synthesis agent needs to verify claims mid-synthesis; currently hands off to coordinator → web-search → re-invoke synthesis. Adds 40% latency. 85% are simple fact checks. Fix?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>A — Give the synthesis agent a limited <code>verify_fact</code> tool</strong> for simple checks; keep coordinator-mediated path for complex verifications.<br><br>
+    <strong>Why A wins:</strong> Least-privilege solution — the synthesis agent gets exactly the capability it needs for 85% of cases, eliminating most coordinator round-trips.
+    <div class="why-wrong">
+      <strong>Why B fails (batch all verifications, return at end):</strong> Later synthesis steps may depend on facts verified from earlier steps — batching creates a blocking dependency that breaks incremental work.<br>
+      <strong>Why C fails (give synthesis full web-search access):</strong> Breaks separation of responsibilities; the synthesis agent should synthesize, not become a web-search agent.<br>
+      <strong>Why D fails (proactively cache extra context):</strong> Speculative caching cannot reliably predict which facts will need verification.
+    </div>
+  </div>
+</details>
+
+<!-- Q10 -->
+<details class="flash">
+  <summary>WQ10 · Claude Code for CI — Pipeline runs <code>claude "Analyze PR for security issues"</code> but hangs waiting for interactive input. Correct approach?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>A — Use the <code>-p</code> flag:</strong> <code>claude -p "Analyze this pull request for security issues"</code>.<br><br>
+    <strong>Why A wins:</strong> <code>-p</code> (or <code>--print</code>) is the <em>documented</em> non-interactive mode. It processes the prompt, prints to stdout, and exits.
+    <div class="why-wrong">
+      <strong>Why B fails (<code>CLAUDE_HEADLESS=true</code>):</strong> This environment variable does not exist in Claude Code.<br>
+      <strong>Why C fails (redirect stdin from <code>/dev/null</code>):</strong> A Unix workaround, not a supported Claude Code feature; may or may not work and is not the correct approach.<br>
+      <strong>Why D fails (<code>--batch</code> flag):</strong> This flag does not exist in Claude Code.
+    </div>
+  </div>
+</details>
+
+<!-- Q11 -->
+<details class="flash">
+  <summary>WQ11 · Claude Code for CI — Two workflows: (1) blocking pre-merge check, (2) overnight tech-debt report. Manager proposes moving BOTH to Message Batches API (50% savings). How should you evaluate?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>A — Use batch only for tech-debt reports; keep real-time calls for pre-merge checks.</strong><br><br>
+    <strong>Why A wins:</strong> Message Batches can take up to 24 hours — unacceptable when developers are blocked waiting to merge. Overnight reports have no latency requirement; batch is ideal.
+    <div class="why-wrong">
+      <strong>Why B fails (move both to batch):</strong> Pre-merge checks become unusable if they take hours to complete.<br>
+      <strong>Why C fails (keep both real-time):</strong> Misses the cost saving opportunity for the overnight workflow that perfectly matches batch processing.<br>
+      <strong>Why D fails (batch with real-time fallback):</strong> The fallback makes the batch savings unreliable; also architecturally complex.
+    </div>
+  </div>
+</details>
+
+<!-- Q12 -->
+<details class="flash">
+  <summary>WQ12 · Multi-file Code Review — Single pass over 14 files produces inconsistent depth, missed bugs, contradictory feedback. How should you restructure the review?</summary>
+  <div class="ans">
+    <span class="correct-tag">CORRECT</span> <strong>A — Split into focused passes:</strong> per-file analysis for local issues + separate integration pass for cross-file data flows.<br><br>
+    <strong>Why A wins:</strong> Focused passes address attention dilution — the root cause — by ensuring consistent processing depth per file.
+    <div class="why-wrong">
+      <strong>Why B fails (require developers to submit ≤4 files):</strong> Shifts the burden to humans without improving the system.<br>
+      <strong>Why C fails (switch to a bigger model):</strong> Larger context window does not fix attention <em>quality</em>; dilution persists across more tokens.<br>
+      <strong>Why D fails (three independent passes, report only consensus issues):</strong> Suppresses real bugs that require consensus; inconsistent detection across passes means valid findings get filtered out.
+    </div>
+  </div>
+</details>
+
+<!-- ═══════════════════════════════════════════ MOCK EXAM ═══ -->
+<h2 class="section">3. Mock Exam — 30 Questions</h2>
+
+<div class="pacing-note">
+  <strong>Suggested pacing:</strong> ~75 seconds per question → ~40 minutes total. Complete all 30 questions before clicking "Check Answers." Score of <strong>24/30 or higher</strong> ≈ 720 pass-level equivalent.
+</div>
+
+<!-- ── SCENARIO 1 ── -->
+<div class="scenario-header">Scenario: <span>Multi-Agent Research System</span> (Q1–15)</div>
+
+<!-- Q1 -->
+<fieldset class="q" data-answer="d">
+  <legend>Question 1</legend>
+  <div class="situation">A document analysis agent discovers that two credible sources contain directly contradictory statistics for a key metric: a government report states 40% growth, while an industry analysis states 12%. Both sources look credible, and the discrepancy could materially affect the research conclusions.</div>
+  <p><strong>Which approach is most effective?</strong></p>
+  <label><input type="radio" name="q1" value="a"> A) Apply credibility heuristics to pick the most likely correct number, finish analysis with that value, and add a footnote mentioning the discrepancy.</label>
+  <label><input type="radio" name="q1" value="b"> B) Include both numbers in the analysis output without marking them as conflicting, letting the synthesis agent decide which to use based on broader context.</label>
+  <label><input type="radio" name="q1" value="c"> C) Stop analysis and immediately escalate to the coordinator, asking it to decide which source is more authoritative before continuing.</label>
+  <label><input type="radio" name="q1" value="d"> D) Complete analysis with both numbers, explicitly annotate the conflict with source attribution, and let the coordinator decide how to reconcile the data before passing to synthesis.</label>
+  <div class="expl">
+    <strong>Correct: D.</strong> This preserves separation of responsibilities: the analysis agent completes its core work without blocking, preserves both conflicting values with clear attribution, and correctly passes reconciliation to the coordinator which has broader context.
+    <div class="why-wrong"><strong>Why A fails:</strong> Silently discarding one number conceals a material discrepancy from the coordinator. <strong>Why B fails:</strong> Unmarked conflicts cannot be reconciled — the synthesis agent has no signal that values need special handling. <strong>Why C fails:</strong> Stopping mid-analysis wastes work and adds unnecessary coordinator round-trips for something the analysis agent can handle by annotating.</div>
+  </div>
+</fieldset>
+
+<!-- Q2 -->
+<fieldset class="q" data-answer="c">
+  <legend>Question 2</legend>
+  <div class="situation">The web-search and document-analysis agents have completed their tasks and returned results to the coordinator. What is the next step for creating an integrated research report?</div>
+  <p><strong>Which next step is most appropriate?</strong></p>
+  <label><input type="radio" name="q2" value="a"> A) Each agent sends its results directly to the report-writing agent, bypassing the coordinator.</label>
+  <label><input type="radio" name="q2" value="b"> B) The document analysis agent requests web-search results and merges them internally.</label>
+  <label><input type="radio" name="q2" value="c"> C) The coordinator passes both sets of results to the synthesis agent for a unified integration.</label>
+  <label><input type="radio" name="q2" value="d"> D) The coordinator concatenates the raw outputs from both agents and returns them as the final result.</label>
+  <div class="expl">
+    <strong>Correct: C.</strong> In a coordinator–subagent architecture, the coordinator forwards both result sets to the synthesis agent for centralized integration, preserving control and ensuring high-quality merging.
+    <div class="why-wrong"><strong>Why A fails:</strong> Direct inter-agent communication bypasses the coordinator, losing centralized error handling and visibility. <strong>Why B fails:</strong> Document analysis is not responsible for integrating web-search results — that conflates roles. <strong>Why D fails:</strong> Raw concatenation is not synthesis; a dedicated synthesis agent is required for quality integration.</div>
+  </div>
+</fieldset>
+
+<!-- Q3 -->
+<fieldset class="q" data-answer="d">
+  <legend>Question 3</legend>
+  <div class="situation">A document analysis subagent frequently fails when processing PDF files: some have corrupted sections triggering parsing exceptions, others are password-protected, and sometimes the parsing library hangs on large files. Currently, any exception immediately terminates the subagent and returns an error to the coordinator, causing excessive coordinator involvement in routine error handling.</div>
+  <p><strong>Which improvement is most effective?</strong></p>
+  <label><input type="radio" name="q3" value="a"> A) Create a dedicated error-handling agent that monitors all failures via a shared queue and decides recovery actions, sending restart commands directly to subagents.</label>
+  <label><input type="radio" name="q3" value="b"> B) Configure the subagent to always return partial results with a success status, embedding error details in metadata; the coordinator treats all responses as successful.</label>
+  <label><input type="radio" name="q3" value="c"> C) Make the coordinator validate all documents before sending them to the subagent, rejecting documents that might cause failures.</label>
+  <label><input type="radio" name="q3" value="d"> D) Implement local recovery in the subagent for transient failures and escalate to the coordinator only errors it cannot resolve, including attempted steps and partial results.</label>
+  <div class="expl">
+    <strong>Correct: D.</strong> Handle errors at the lowest level capable of resolving them. Local recovery reduces coordinator workload while still escalating truly unrecoverable issues with full context and partial progress.
+    <div class="why-wrong"><strong>Why A fails:</strong> A dedicated error-handling agent adds a new layer of complexity and introduces shared-queue coupling — over-engineering. <strong>Why B fails:</strong> Masking failures as success prevents the coordinator from ever knowing about issues that need attention. <strong>Why C fails:</strong> Shifts burden to the coordinator (pre-validation) without fixing the subagent's resilience.</div>
+  </div>
+</fieldset>
+
+<!-- Q4 -->
+<fieldset class="q" data-answer="c">
+  <legend>Question 4</legend>
+  <div class="situation">After running the system on "AI impact on creative industries," every subagent completes successfully. However, final reports cover only visual art and completely miss music, literature, and film. Coordinator logs show it decomposed the topic into: "AI in digital art," "AI in graphic design," and "AI in photography."</div>
+  <p><strong>What is the most likely root cause?</strong></p>
+  <label><input type="radio" name="q4" value="a"> A) The synthesis agent lacks instructions to detect coverage gaps.</label>
+  <label><input type="radio" name="q4" value="b"> B) The document analysis agent filters out non-visual sources due to overly strict relevance criteria.</label>
+  <label><input type="radio" name="q4" value="c"> C) The coordinator's task decomposition is too narrow, assigning subagents work that does not cover all relevant areas.</label>
+  <label><input type="radio" name="q4" value="d"> D) The web-search agent's queries are insufficient and should be broadened to cover more sectors.</label>
+  <div class="expl">
+    <strong>Correct: C.</strong> The coordinator decomposed a broad topic only into visual-art subtasks, missing music, literature, and film entirely. Since subagents executed their assignments correctly, the narrow decomposition is the obvious root cause.
+    <div class="why-wrong"><strong>Why A fails:</strong> Synthesis can only combine what it receives — it cannot generate coverage for topics never researched. <strong>Why B fails:</strong> No evidence of filtering; the decomposition is the documented gap. <strong>Why D fails:</strong> A web-search agent searching for "AI in graphic design" cannot be expected to also return film industry results.</div>
+  </div>
+</fieldset>
+
+<!-- Q5 -->
+<fieldset class="q" data-answer="d">
+  <legend>Question 5</legend>
+  <div class="situation">The web-search subagent returns results for only 3 of 5 requested source categories (competitor sites and industry reports succeed, but news archives and social feeds time out). Document analysis succeeds on all provided documents. The synthesis subagent must produce a summary from mixed-quality upstream inputs.</div>
+  <p><strong>Which error-propagation strategy is most effective?</strong></p>
+  <label><input type="radio" name="q5" value="a"> A) Continue synthesis using only successful sources and produce output without mentioning which data was unavailable.</label>
+  <label><input type="radio" name="q5" value="b"> B) The synthesis subagent returns an error to the coordinator, triggering a full retry or task failure due to incomplete data.</label>
+  <label><input type="radio" name="q5" value="c"> C) The synthesis subagent asks the coordinator to retry timed-out sources with a longer timeout before starting synthesis.</label>
+  <label><input type="radio" name="q5" value="d"> D) Structure the synthesis output with coverage annotations that indicate which conclusions are well-supported and where gaps exist due to unavailable sources.</label>
+  <div class="expl">
+    <strong>Correct: D.</strong> Coverage annotations implement graceful degradation with transparency, preserving value from completed work while propagating uncertainty to enable informed decisions about confidence.
+    <div class="why-wrong"><strong>Why A fails:</strong> Silent omission misleads downstream consumers about data completeness. <strong>Why B fails:</strong> Triggering full task failure discards all successful work unnecessarily. <strong>Why C fails:</strong> Blocking synthesis on retries introduces unnecessary latency and blocking dependencies.</div>
+  </div>
+</fieldset>
+
+<!-- Q6 -->
+<fieldset class="q" data-answer="a">
+  <legend>Question 6</legend>
+  <div class="situation">The document analysis subagent encounters a corrupted PDF file that it cannot parse. When designing the system's error handling, what is the most effective way to handle this failure?</div>
+  <p><strong>Which approach is most effective?</strong></p>
+  <label><input type="radio" name="q6" value="a"> A) Return an error with context to the coordinator agent, allowing it to decide how to proceed.</label>
+  <label><input type="radio" name="q6" value="b"> B) Silently skip the corrupted document and continue processing the remaining files to avoid interrupting the workflow.</label>
+  <label><input type="radio" name="q6" value="c"> C) Automatically retry parsing the document three times with exponential backoff before reporting a failure.</label>
+  <label><input type="radio" name="q6" value="d"> D) Throw an exception that terminates the entire research workflow.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> Returning an error with context lets the coordinator make an informed decision — skip the file, try an alternative method, or notify the user — while maintaining full visibility into the failure.
+    <div class="why-wrong"><strong>Why B fails:</strong> Silent skipping hides failures from the coordinator; the research output may be incomplete without anyone knowing. <strong>Why C fails:</strong> Retrying a corrupted file with exponential backoff will fail every time — the corruption is not transient. <strong>Why D fails:</strong> Terminating the entire workflow destroys all work done by other subagents over an isolated failure.</div>
+  </div>
+</fieldset>
+
+<!-- Q7 -->
+<fieldset class="q" data-answer="b">
+  <legend>Question 7</legend>
+  <div class="situation">Production logs show that requests like "analyze the uploaded quarterly report" are routed to the web-search agent 45% of the time instead of the document analysis agent. The web-search agent has a tool <code>analyze_content</code> described as "analyzes content and extracts key information," while the document analysis agent has <code>analyze_document</code> described as "analyzes documents and extracts key information."</div>
+  <p><strong>How should you fix the misrouting problem?</strong></p>
+  <label><input type="radio" name="q7" value="a"> A) Add a pre-routing classifier that detects whether the user refers to uploaded files or web content before the coordinator decides on delegation.</label>
+  <label><input type="radio" name="q7" value="b"> B) Rename the web-search tool to <code>extract_web_results</code> and update its description to "processes and returns information retrieved from web search and URLs."</label>
+  <label><input type="radio" name="q7" value="c"> C) Add few-shot examples to the coordinator prompt showing correct routing decisions.</label>
+  <label><input type="radio" name="q7" value="d"> D) Expand the document analysis tool description with usage examples, leaving the web-search tool unchanged.</label>
+  <div class="expl">
+    <strong>Correct: B.</strong> Renaming the web-search tool and updating its description to explicitly reference web search and URLs directly removes the root cause — semantic overlap between the two tool names/descriptions. This makes each tool's purpose unambiguous.
+    <div class="why-wrong"><strong>Why A fails:</strong> A classifier is over-engineering; the root cause is ambiguous tool names, not a fundamentally ambiguous signal. <strong>Why C fails:</strong> Few-shot examples reduce the error rate but do not fix the underlying ambiguity — probabilistic, not deterministic. <strong>Why D fails:</strong> Improving only one side of the ambiguous pair while leaving the other unchanged does not resolve the overlap.</div>
+  </div>
+</fieldset>
+
+<!-- Q8 -->
+<fieldset class="q" data-answer="a">
+  <legend>Question 8</legend>
+  <div class="situation">A colleague proposes that the document analysis agent should send its results directly to the synthesis agent, bypassing the coordinator.</div>
+  <p><strong>What is the main advantage of keeping the coordinator as the central hub for all communication?</strong></p>
+  <label><input type="radio" name="q8" value="a"> A) The coordinator can observe all interactions, handle errors uniformly, and decide what information each subagent should receive.</label>
+  <label><input type="radio" name="q8" value="b"> B) The coordinator batches multiple requests to subagents, reducing total API calls and overall latency.</label>
+  <label><input type="radio" name="q8" value="c"> C) Routing through the coordinator enables automatic retry logic that direct inter-agent calls cannot support.</label>
+  <label><input type="radio" name="q8" value="d"> D) Subagents use isolated memory, and direct communication would require complex serialization that only the coordinator can perform.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> The coordinator pattern provides centralized visibility into all interactions, uniform error handling across the system, and fine-grained control over what information each subagent receives — the primary advantages of a star-shaped communication topology.
+    <div class="why-wrong"><strong>Why B fails:</strong> The coordinator does not batch API calls to subagents; it orchestrates sequential or parallel delegation. <strong>Why C fails:</strong> Retry logic can be implemented anywhere; it is not a unique capability of coordinator-mediated communication. <strong>Why D fails:</strong> Memory isolation is a separate concern; this is not the main advantage of the coordinator pattern.</div>
+  </div>
+</fieldset>
+
+<!-- Q9 -->
+<fieldset class="q" data-answer="a">
+  <legend>Question 9</legend>
+  <div class="situation">The web-search subagent times out while researching a complex topic. You need to design how information about this failure is returned to the coordinator.</div>
+  <p><strong>Which error-propagation approach best enables intelligent recovery?</strong></p>
+  <label><input type="radio" name="q9" value="a"> A) Return structured error context to the coordinator including the failure type, the query executed, any partial results, and potential alternative approaches.</label>
+  <label><input type="radio" name="q9" value="b"> B) Catch the timeout within the subagent and return an empty result set marked as successful.</label>
+  <label><input type="radio" name="q9" value="c"> C) Implement automatic exponential-backoff retries inside the subagent, only returning a generic "search unavailable" status after exhausting retries.</label>
+  <label><input type="radio" name="q9" value="d"> D) Propagate the timeout exception directly to the top-level handler, terminating the entire research workflow.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> Returning structured error context — including failure type, executed query, partial results, and alternative approaches — gives the coordinator everything needed to make intelligent recovery decisions (retry with modified query, continue with partial results, etc.).
+    <div class="why-wrong"><strong>Why B fails:</strong> Marking failure as success hides the problem; downstream synthesis will treat empty results as valid findings. <strong>Why C fails:</strong> Silently retrying then returning a generic status discards all context the coordinator needs for intelligent recovery. <strong>Why D fails:</strong> Terminating the entire workflow destroys all partial work from other subagents over a single timeout.</div>
+  </div>
+</fieldset>
+
+<!-- Q10 -->
+<fieldset class="q" data-answer="a">
+  <legend>Question 10</legend>
+  <div class="situation">You gave the document analysis agent access to a general-purpose <code>fetch_url</code> tool to download documents by URL. Production logs show it now frequently downloads search engine results pages to perform ad hoc web search — behavior that should be routed through the web-search agent — causing inconsistent results.</div>
+  <p><strong>Which fix is most effective?</strong></p>
+  <label><input type="radio" name="q10" value="a"> A) Replace <code>fetch_url</code> with a <code>load_document</code> tool that validates that URLs point to document formats.</label>
+  <label><input type="radio" name="q10" value="b"> B) Remove <code>fetch_url</code> from the document analysis agent and route all URL fetching through the coordinator to the web-search agent.</label>
+  <label><input type="radio" name="q10" value="c"> C) Implement filtering that blocks <code>fetch_url</code> calls to known search engine domains while allowing other URLs.</label>
+  <label><input type="radio" name="q10" value="d"> D) Add instructions to the document analysis agent prompt that <code>fetch_url</code> should only be used to download document URLs, not to search.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> Replacing a general-purpose tool with a document-specific tool that validates URLs against document formats fixes the root cause by constraining capability at the interface level. Least privilege: undesired behavior becomes impossible, not merely discouraged.
+    <div class="why-wrong"><strong>Why B fails:</strong> Removing the tool entirely prevents the legitimate use case of downloading documents by URL. <strong>Why C fails:</strong> A domain blocklist is a fragile, incomplete workaround; new search engines or proxies bypass it immediately. <strong>Why D fails:</strong> Prompt instructions are probabilistic — the agent can still call the tool for search; this does not fix the root cause.</div>
+  </div>
+</fieldset>
+
+<!-- Q11 -->
+<fieldset class="q" data-answer="b">
+  <legend>Question 11</legend>
+  <div class="situation">While researching a broad topic, the web-search agent and document analysis agent investigate the same subtopics, leading to substantial duplication in outputs. Token usage nearly doubles without a proportional increase in research breadth or depth.</div>
+  <p><strong>What is the most effective way to address this?</strong></p>
+  <label><input type="radio" name="q11" value="a"> A) Allow both agents to finish in parallel, then have the coordinator deduplicate overlapping results before passing them to synthesis.</label>
+  <label><input type="radio" name="q11" value="b"> B) The coordinator explicitly partitions the research space before delegating, assigning each agent distinct subtopics or source types.</label>
+  <label><input type="radio" name="q11" value="c"> C) Implement a shared-state mechanism where agents log their current focus area so other agents can dynamically avoid duplication during execution.</label>
+  <label><input type="radio" name="q11" value="d"> D) Switch to sequential execution where document analysis runs only after web search completes, using web-search results as context to avoid duplication.</label>
+  <div class="expl">
+    <strong>Correct: B.</strong> Coordinator-level partitioning before delegation addresses the root cause — unclear task boundaries — before any work begins. It preserves parallelism while preventing duplicated effort and wasted tokens.
+    <div class="why-wrong"><strong>Why A fails:</strong> Post-hoc deduplication still wastes tokens on duplicate work and may lose useful variations in phrasing or emphasis. <strong>Why C fails:</strong> Shared-state mechanisms introduce coordination complexity and race conditions — smell phrase: "shared-state mechanism." <strong>Why D fails:</strong> Serialization eliminates the parallelism benefit and does not prevent duplication if document analysis still investigates the same subtopics.</div>
+  </div>
+</fieldset>
+
+<!-- Q12 -->
+<fieldset class="q" data-answer="d">
+  <legend>Question 12</legend>
+  <div class="situation">The web-search subagent queries three source categories: academic databases return 15 relevant papers, industry reports return "0 results," and patent databases return "Connection timeout." When designing error propagation to the coordinator, which approach enables the best recovery decisions?</div>
+  <p><strong>Which approach enables the best recovery decisions?</strong></p>
+  <label><input type="radio" name="q12" value="a"> A) Aggregate the results into a single success-percentage metric (e.g., "67% source coverage") with detailed logs available on demand.</label>
+  <label><input type="radio" name="q12" value="b"> B) Report both "timeout" and "0 results" as failures requiring coordinator intervention.</label>
+  <label><input type="radio" name="q12" value="c"> C) Retry transient failures internally and report only persistent errors.</label>
+  <label><input type="radio" name="q12" value="d"> D) Distinguish access failures (timeout) that require a retry decision from valid empty results ("0 results") that represent successful queries.</label>
+  <div class="expl">
+    <strong>Correct: D.</strong> A timeout (access failure) and "0 results" (valid empty result) are semantically different outcomes requiring different responses. The coordinator can retry the patent database while accepting "0 industry results" as a valid, informative finding.
+    <div class="why-wrong"><strong>Why A fails:</strong> A percentage metric throws away all semantic information; the coordinator cannot distinguish retriable failures from valid empty results. <strong>Why B fails:</strong> Treating "0 results" as a failure is incorrect — it is a valid query outcome that tells you something real about the data. <strong>Why C fails:</strong> Internal retries without coordinator visibility lose context about whether the retry succeeded and hide the original failure pattern.</div>
+  </div>
+</fieldset>
+
+<!-- Q13 -->
+<fieldset class="q" data-answer="c">
+  <legend>Question 13</legend>
+  <div class="situation">When aggregated results are ~75K tokens, the synthesis agent reliably uses information from the first 15K tokens and last 10K tokens but often misses critical findings in the middle 50K tokens — even when they directly answer the research question.</div>
+  <p><strong>How should you restructure the aggregated input?</strong></p>
+  <label><input type="radio" name="q13" value="a"> A) Summarize all subagent outputs to under 20K tokens before aggregation to keep content within the model's reliable processing range.</label>
+  <label><input type="radio" name="q13" value="b"> B) Stream subagent results to the synthesis agent incrementally, processing web-search results first to completion, then adding document analysis results.</label>
+  <label><input type="radio" name="q13" value="c"> C) Place a key-findings summary at the start of the aggregated input and organize detailed results with explicit section headings for easier navigation.</label>
+  <label><input type="radio" name="q13" value="d"> D) Implement rotation that alternates which subagent's results appear first across research tasks to ensure both sources get equal top positioning over time.</label>
+  <div class="expl">
+    <strong>Correct: C.</strong> Putting a key-findings summary at the start leverages primacy effects — critical information sits in the most reliably processed position. Explicit section headings throughout help the model navigate and attend to mid-input content, directly mitigating the "lost in the middle" phenomenon.
+    <div class="why-wrong"><strong>Why A fails:</strong> Aggressive pre-summarization discards detail and requires significant upfront engineering; structuring the existing content costs less and preserves more information. <strong>Why B fails:</strong> Streaming incrementally doesn't change where content falls in the final context; the "lost in the middle" problem persists. <strong>Why D fails:</strong> Rotation averages out the primacy advantage; both sources now have worse placement on average.</div>
+  </div>
+</fieldset>
+
+<!-- Q14 -->
+<fieldset class="q" data-answer="a">
+  <legend>Question 14</legend>
+  <div class="situation">The combined output of the web-search agent (85K tokens including page content) and document analysis agent (70K tokens including chains of thought) totals 155K tokens, but the synthesis agent performs best with inputs under 50K tokens.</div>
+  <p><strong>Which solution is most effective?</strong></p>
+  <label><input type="radio" name="q14" value="a"> A) Modify upstream agents to return structured data (key facts, quotes, relevance scores) instead of verbose content and reasoning.</label>
+  <label><input type="radio" name="q14" value="b"> B) Add an intermediate summarization agent that condenses findings before passing them to synthesis.</label>
+  <label><input type="radio" name="q14" value="c"> C) Have the synthesis agent process findings in sequential batches, maintaining state between calls.</label>
+  <label><input type="radio" name="q14" value="d"> D) Store findings in a vector database and give the synthesis agent search tools to query during its work.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> Modifying upstream agents to return structured data fixes the root cause by reducing token volume at the source while preserving essential information. It avoids passing bulky page content and verbose reasoning traces that inflate tokens without improving synthesis quality.
+    <div class="why-wrong"><strong>Why B fails:</strong> An intermediate summarization agent adds architectural complexity; better to fix the source of the inflation. <strong>Why C fails:</strong> Batched synthesis with maintained state is complex and error-prone; state management across calls is a significant engineering burden. <strong>Why D fails:</strong> Smell phrase: "vector database" — over-engineering for a problem solvable by changing what upstream agents return.</div>
+  </div>
+</fieldset>
+
+<!-- Q15 -->
+<fieldset class="q" data-answer="d">
+  <legend>Question 15</legend>
+  <div class="situation">The synthesis agent often needs to verify specific claims while merging results. Currently it returns control to the coordinator → coordinator calls web-search → re-invokes synthesis. This adds 2–3 extra loops per task and increases latency by 40%. Assessment shows 85% of verifications are simple fact checks (dates, names, stats); 15% require deeper research.</div>
+  <p><strong>Which approach most effectively reduces overhead while preserving system reliability?</strong></p>
+  <label><input type="radio" name="q15" value="a"> A) Give the synthesis agent access to all web-search tools so it can handle any verification need directly without coordinator loops.</label>
+  <label><input type="radio" name="q15" value="b"> B) Have the synthesis agent accumulate all verification needs and return them as a batch to the coordinator at the end, which sends them all to the web-search agent at once.</label>
+  <label><input type="radio" name="q15" value="c"> C) Have the web-search agent proactively cache extra context around each source during initial research in anticipation of synthesis needing verification.</label>
+  <label><input type="radio" name="q15" value="d"> D) Give the synthesis agent a limited-scope <code>verify_fact</code> tool for simple checks, while routing complex verifications through the coordinator to the web-search agent.</label>
+  <div class="expl">
+    <strong>Correct: D.</strong> A limited-scope fact-verification tool lets the synthesis agent handle 85% of simple checks directly, eliminating most coordinator round-trips, while preserving the coordinator delegation path for the 15% of complex verifications. Least privilege while significantly reducing latency.
+    <div class="why-wrong"><strong>Why A fails:</strong> Giving synthesis full web-search access breaks separation of responsibilities and grants more capability than needed. <strong>Why B fails:</strong> Batching all verifications at the end creates a blocking dependency — later synthesis steps may depend on earlier verified facts. <strong>Why C fails:</strong> Speculative caching cannot reliably predict which facts synthesis will need to verify; wasted effort and tokens.</div>
+  </div>
+</fieldset>
+
+<!-- ── SCENARIO 2 ── -->
+<div class="scenario-header">Scenario: <span>Claude Code for Continuous Integration</span> (Q16–30)</div>
+
+<!-- Q16 -->
+<fieldset class="q" data-answer="b">
+  <legend>Question 16</legend>
+  <div class="situation">Your CI pipeline runs Claude Code (in <code>--print</code> mode) for code review. Developers want each finding automatically posted as an inline PR comment requiring structured data: file path, line number, severity level, and suggested fix. Claude currently outputs narrative paragraphs.</div>
+  <p><strong>Which approach is most effective?</strong></p>
+  <label><input type="radio" name="q16" value="a"> A) Add an "Output Format for Review" section to CLAUDE.md with examples of structured findings so Claude learns the expected format from project context.</label>
+  <label><input type="radio" name="q16" value="b"> B) Use the CLI flags <code>--output-format json</code> and <code>--json-schema</code> to enforce structured findings, then parse the output to post inline comments via the GitHub API.</label>
+  <label><input type="radio" name="q16" value="c"> C) Include explicit formatting instructions in the review prompt requiring each finding to follow a parseable template like <code>[FILE:path] [LINE:n] [SEVERITY:level]</code>.</label>
+  <label><input type="radio" name="q16" value="d"> D) Keep narrative review format but add a summarization step that uses Claude to generate a structured JSON summary of findings.</label>
+  <div class="expl">
+    <strong>Correct: B.</strong> Using <code>--output-format json</code> with <code>--json-schema</code> enforces structured output at the CLI level, guaranteeing well-formed JSON with the required fields. It leverages built-in CLI capabilities designed specifically for structured output.
+    <div class="why-wrong"><strong>Why A fails:</strong> CLAUDE.md examples improve format but do not enforce it; output can still be inconsistent. <strong>Why C fails:</strong> Instruction-based templates are probabilistic; the model may deviate. <strong>Why D fails:</strong> Two-pass summarization adds latency and a second point of failure without guaranteeing structure.</div>
+  </div>
+</fieldset>
+
+<!-- Q17 -->
+<fieldset class="q" data-answer="a">
+  <legend>Question 17</legend>
+  <div class="situation">Claude Code generates code suggestions, but non-obvious issues (performance optimizations that break edge cases, cleanups that unexpectedly change behavior) are only caught by human PR reviewers. Claude's reasoning during generation shows it considered these cases but concluded its approach was correct.</div>
+  <p><strong>Which approach directly addresses the root cause of this self-check limitation?</strong></p>
+  <label><input type="radio" name="q17" value="a"> A) Run a second independent instance of Claude Code to review the changes without access to the generator's reasoning.</label>
+  <label><input type="radio" name="q17" value="b"> B) Enable extended thinking mode for the generation stage to allow more thorough deliberation before producing suggestions.</label>
+  <label><input type="radio" name="q17" value="c"> C) Add explicit self-review instructions to the generation prompt asking Claude to critique its own suggestions before finalizing output.</label>
+  <label><input type="radio" name="q17" value="d"> D) Include full test files and documentation in prompt context so Claude better understands expected behavior during generation.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> A second independent Claude Code instance without access to the generator's reasoning directly addresses the root cause by avoiding confirmation bias. This "fresh eyes" perspective mirrors human peer review.
+    <div class="why-wrong"><strong>Why B fails:</strong> Extended thinking gives Claude more time to rationalize the same reasoning path — it does not provide the independence needed to catch confirmation bias. <strong>Why C fails:</strong> Self-critique is prone to the same confirmation bias as self-review — Claude already considered and dismissed these concerns during generation. <strong>Why D fails:</strong> More context addresses knowledge gaps, not the bias of the generator reviewing its own work.</div>
+  </div>
+</fieldset>
+
+<!-- Q18 -->
+<fieldset class="q" data-answer="b">
+  <legend>Question 18</legend>
+  <div class="situation">Your code review is iterative: Claude analyzes the changed file, may request related files via tool calls to understand context, then provides final feedback. You're evaluating batch processing to reduce API cost.</div>
+  <p><strong>What is the primary technical limitation when considering batch processing for this workflow?</strong></p>
+  <label><input type="radio" name="q18" value="a"> A) Batch processing does not include correlation IDs to map outputs back to input requests.</label>
+  <label><input type="radio" name="q18" value="b"> B) The asynchronous model cannot execute tools mid-request and return results for Claude to continue analysis.</label>
+  <label><input type="radio" name="q18" value="c"> C) The Batch API does not support tool definitions in request parameters.</label>
+  <label><input type="radio" name="q18" value="d"> D) The batch processing latency of up to 24 hours is too slow for pull request feedback, although the workflow would otherwise function.</label>
+  <div class="expl">
+    <strong>Correct: B.</strong> A "fire-and-forget" asynchronous Batch API model has no mechanism to intercept a tool call during a request, execute the tool, and return results for Claude to continue analysis. This is fundamentally incompatible with iterative tool-calling workflows.
+    <div class="why-wrong"><strong>Why A fails:</strong> The Batch API does provide custom IDs for correlation. <strong>Why C fails:</strong> The Batch API does support tool definitions; the limitation is the inability to service tool calls during asynchronous processing. <strong>Why D fails:</strong> Latency is a practical concern, but the fundamental technical incompatibility is the tool-call round-trip requirement.</div>
+  </div>
+</fieldset>
+
+<!-- Q19 -->
+<fieldset class="q" data-answer="b">
+  <legend>Question 19</legend>
+  <div class="situation">Your CI/CD system runs three Claude-based analyses: (1) fast style checks on every PR that block merging until completion, (2) comprehensive weekly security audits of the entire codebase, (3) nightly test-case generation for recently changed modules. Message Batches API offers 50% savings but can take up to 24 hours.</div>
+  <p><strong>Which combination correctly matches each task to an API approach?</strong></p>
+  <label><input type="radio" name="q19" value="a"> A) Use the Message Batches API for all three tasks to maximize 50% savings, configuring the pipeline to poll for batch completion.</label>
+  <label><input type="radio" name="q19" value="b"> B) Use synchronous calls for PR style checks; use the Message Batches API for weekly security audits and nightly test generation.</label>
+  <label><input type="radio" name="q19" value="c"> C) Use synchronous calls for all three tasks for consistent response times, relying on prompt caching to reduce costs across workloads.</label>
+  <label><input type="radio" name="q19" value="d"> D) Use synchronous calls for PR style checks and nightly test generation; use the Message Batches API only for weekly security audits.</label>
+  <div class="expl">
+    <strong>Correct: B.</strong> PR style checks block developers and require immediate responses via synchronous calls. Weekly security audits and nightly test generation are scheduled tasks with flexible deadlines that can tolerate up to a 24-hour window — capturing 50% savings for both.
+    <div class="why-wrong"><strong>Why A fails:</strong> Style checks that block PR merges cannot tolerate 24-hour latency. <strong>Why C fails:</strong> Misses the cost savings opportunity for workloads that are perfectly suited for batch processing. <strong>Why D fails:</strong> Nightly test generation already runs overnight with a flexible deadline — it is a strong candidate for batch processing.</div>
+  </div>
+</fieldset>
+
+<!-- Q20 -->
+<fieldset class="q" data-answer="d">
+  <legend>Question 20</legend>
+  <div class="situation">Automated reviews find real issues, but findings are not actionable — phrases like "complex ticket routing logic" or "potential null pointer" without specifying what to change. Adding detailed instructions like "always include concrete fix suggestions" still produces inconsistent output — sometimes detailed, sometimes vague.</div>
+  <p><strong>Which prompting technique most reliably produces consistently actionable feedback?</strong></p>
+  <label><input type="radio" name="q20" value="a"> A) Further refine instructions with more explicit requirements for each part of the feedback format.</label>
+  <label><input type="radio" name="q20" value="b"> B) Expand the context window to include more surrounding codebase so the model has enough information to propose concrete fixes.</label>
+  <label><input type="radio" name="q20" value="c"> C) Implement a two-pass approach where one prompt identifies issues and a second generates fixes, allowing specialization.</label>
+  <label><input type="radio" name="q20" value="d"> D) Add 3–4 few-shot examples showing the exact required format: identified issue, location in code, concrete fix suggestion.</label>
+  <div class="expl">
+    <strong>Correct: D.</strong> Few-shot examples are the most effective technique for achieving consistent output format when instructions alone produce variable results. Providing 3–4 examples showing the exact desired structure gives the model a concrete pattern to follow, which is more reliable than abstract instructions.
+    <div class="why-wrong"><strong>Why A fails:</strong> Instructions alone already proved insufficient; more instructions will have diminishing returns. <strong>Why B fails:</strong> Broader context addresses knowledge gaps, not output format consistency. <strong>Why C fails:</strong> Two-pass approaches add latency and complexity; few-shot examples address the root cause more directly.</div>
+  </div>
+</fieldset>
+
+<!-- Q21 -->
+<fieldset class="q" data-answer="b">
+  <legend>Question 21</legend>
+  <div class="situation">Your CI pipeline includes two Claude-based review modes: a pre-merge-commit hook that blocks PR merge until completion, and a "deep analysis" that runs overnight, polls for batch completion, and posts detailed suggestions. You want to reduce API cost using Message Batches API (50% savings, up to 24 hours).</div>
+  <p><strong>Which mode should use batch processing?</strong></p>
+  <label><input type="radio" name="q21" value="a"> A) Only the pre-merge-commit hook.</label>
+  <label><input type="radio" name="q21" value="b"> B) Only the deep analysis.</label>
+  <label><input type="radio" name="q21" value="c"> C) Both modes.</label>
+  <label><input type="radio" name="q21" value="d"> D) Neither mode.</label>
+  <div class="expl">
+    <strong>Correct: B.</strong> Deep analysis is an ideal candidate for batch processing because it already runs overnight, tolerates delay, and uses a polling model before publishing results — matching the asynchronous, polling-based architecture of the Message Batches API.
+    <div class="why-wrong"><strong>Why A fails:</strong> The pre-merge hook blocks developers who are actively waiting; batch latency of up to 24 hours makes this completely unacceptable. <strong>Why C fails:</strong> Applying batch to the pre-merge hook would block developers indefinitely. <strong>Why D fails:</strong> Deep analysis is a perfect batch candidate — avoiding it misses guaranteed cost savings.</div>
+  </div>
+</fieldset>
+
+<!-- Q22 -->
+<fieldset class="q" data-answer="d">
+  <legend>Question 22</legend>
+  <div class="situation">Your automated review analyzes comments and docstrings. The prompt instructs Claude to "check that comments are accurate and up to date." Findings often flag acceptable patterns (TODO markers, simple descriptions) while missing comments that describe behavior the code no longer implements.</div>
+  <p><strong>What change addresses the root cause of this inconsistent analysis?</strong></p>
+  <label><input type="radio" name="q22" value="a"> A) Include <code>git blame</code> data so Claude can identify comments that predate recent code changes.</label>
+  <label><input type="radio" name="q22" value="b"> B) Add few-shot examples of misleading comments to help the model recognize similar patterns.</label>
+  <label><input type="radio" name="q22" value="c"> C) Filter TODO, FIXME, and descriptive comment patterns before analysis to reduce noise.</label>
+  <label><input type="radio" name="q22" value="d"> D) Specify explicit criteria: flag comments only when the behavior they claim contradicts the code's actual behavior.</label>
+  <div class="expl">
+    <strong>Correct: D.</strong> Explicit criteria — flagging comments only when claimed behavior contradicts actual code behavior — directly addresses the root cause by replacing a vague instruction with a precise definition of what constitutes a problem. This reduces false positives on acceptable patterns.
+    <div class="why-wrong"><strong>Why A fails:</strong> Git blame data shows age but not semantic mismatch between comment and code. <strong>Why B fails:</strong> Few-shot examples improve recall for known patterns but do not fix the imprecise definition of the problem. <strong>Why C fails:</strong> Pre-filtering removes signal along with noise; the goal is better discrimination, not fewer inputs.</div>
+  </div>
+</fieldset>
+
+<!-- Q23 -->
+<fieldset class="q" data-answer="a">
+  <legend>Question 23</legend>
+  <div class="situation">Your automated code review system shows inconsistent severity ratings — similar null pointer risks rated "critical" in some PRs and "medium" in others. Developer surveys show growing distrust: many dismiss findings without reading because "half are wrong." High-false-positive categories erode trust in accurate categories.</div>
+  <p><strong>Which approach best restores developer trust while improving the system?</strong></p>
+  <label><input type="radio" name="q23" value="a"> A) Temporarily disable high-false-positive categories (style, naming, documentation) and keep only high-precision categories while improving prompts.</label>
+  <label><input type="radio" name="q23" value="b"> B) Keep all categories enabled but display confidence scores with each finding so developers can decide what to investigate.</label>
+  <label><input type="radio" name="q23" value="c"> C) Keep all categories enabled and add few-shot examples to improve accuracy for each category over the next few weeks.</label>
+  <label><input type="radio" name="q23" value="d"> D) Apply a uniform strictness reduction across all categories to bring the overall false-positive rate down.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> Temporarily disabling high-false-positive categories immediately stops trust erosion by removing noisy findings that cause developers to dismiss everything, while preserving value from high-precision categories like security and correctness. It creates space to improve prompts before re-enabling them.
+    <div class="why-wrong"><strong>Why B fails:</strong> Confidence scores shift the triage burden to developers; noisy categories still appear and still erode trust. <strong>Why C fails:</strong> Adding few-shot examples takes weeks and provides no immediate relief for the trust crisis. <strong>Why D fails:</strong> Uniform reduction lowers precision in high-value categories (security, correctness) while providing only marginal improvement in noisy ones.</div>
+  </div>
+</fieldset>
+
+<!-- Q24 -->
+<fieldset class="q" data-answer="a">
+  <legend>Question 24</legend>
+  <div class="situation">Automated review generates test-case suggestions for each PR. For a PR adding course completion tracking, Claude suggests 10 test cases, but developer feedback shows 6 duplicate scenarios already covered by the existing test suite.</div>
+  <p><strong>What change most effectively reduces duplicate suggestions?</strong></p>
+  <label><input type="radio" name="q24" value="a"> A) Include the existing test file in context so Claude can determine what scenarios are already covered.</label>
+  <label><input type="radio" name="q24" value="b"> B) Reduce the requested number of suggestions from 10 to 5, assuming Claude prioritizes the most valuable cases first.</label>
+  <label><input type="radio" name="q24" value="c"> C) Add instructions directing Claude to focus exclusively on edge cases and error conditions rather than success paths.</label>
+  <label><input type="radio" name="q24" value="d"> D) Implement post-processing that filters suggestions whose descriptions match existing test names via keyword overlap.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> Including the existing test file fixes the root cause: Claude can only avoid suggesting already-covered scenarios if it knows what tests already exist. This gives Claude the information needed to propose genuinely new, valuable tests.
+    <div class="why-wrong"><strong>Why B fails:</strong> Reducing count does not tell Claude which scenarios are already covered; it still picks from the same pool. <strong>Why C fails:</strong> Restricting to edge cases may exclude valid new scenarios for success paths not yet tested. <strong>Why D fails:</strong> Keyword matching is fragile and misses semantically identical tests with different naming; root cause is missing context.</div>
+  </div>
+</fieldset>
+
+<!-- Q25 -->
+<fieldset class="q" data-answer="d">
+  <legend>Question 25</legend>
+  <div class="situation">After an initial review identifies 12 findings, a developer pushes new commits to address issues. Re-running review produces 8 findings, but 5 duplicate previous comments on code already fixed in the new commits.</div>
+  <p><strong>What is the most effective way to eliminate redundant feedback while maintaining thoroughness?</strong></p>
+  <label><input type="radio" name="q25" value="a"> A) Run review only when the PR is created and in the final pre-merge state, skipping intermediate commits.</label>
+  <label><input type="radio" name="q25" value="b"> B) Add a post-processing filter that removes findings matching previous ones by file paths and issue descriptions before posting comments.</label>
+  <label><input type="radio" name="q25" value="c"> C) Restrict review scope to files changed in the most recent push, excluding files from earlier commits.</label>
+  <label><input type="radio" name="q25" value="d"> D) Include previous review findings in context and instruct Claude to report only new or still-unresolved issues.</label>
+  <div class="expl">
+    <strong>Correct: D.</strong> Including prior review findings in context lets Claude distinguish new problems from those already addressed in recent commits. This preserves review thoroughness while using Claude's reasoning to avoid redundant feedback on fixed code.
+    <div class="why-wrong"><strong>Why A fails:</strong> Skipping intermediate reviews means developers get no feedback until the final state; bugs that could be caught early persist. <strong>Why B fails:</strong> Post-processing filters by description match are brittle and may remove legitimate re-occurrences of the same issue. <strong>Why C fails:</strong> Restricting to recently changed files misses regressions or issues introduced indirectly in unchanged files.</div>
+  </div>
+</fieldset>
+
+<!-- Q26 -->
+<fieldset class="q" data-answer="b">
+  <legend>Question 26</legend>
+  <div class="situation">Your pipeline script runs <code>claude "Analyze this pull request for security issues"</code>, but the job hangs indefinitely. Logs show Claude Code is waiting for interactive input.</div>
+  <p><strong>What is the correct approach to run Claude Code in an automated pipeline?</strong></p>
+  <label><input type="radio" name="q26" value="a"> A) Add a <code>--batch</code> flag: <code>claude --batch "Analyze this pull request for security issues"</code>.</label>
+  <label><input type="radio" name="q26" value="b"> B) Add the <code>-p</code> flag: <code>claude -p "Analyze this pull request for security issues"</code>.</label>
+  <label><input type="radio" name="q26" value="c"> C) Redirect stdin from <code>/dev/null</code>: <code>claude "Analyze this pull request for security issues" &lt; /dev/null</code>.</label>
+  <label><input type="radio" name="q26" value="d"> D) Set the environment variable <code>CLAUDE_HEADLESS=true</code> before running the command.</label>
+  <div class="expl">
+    <strong>Correct: B.</strong> The <code>-p</code> (or <code>--print</code>) flag is the documented way to run Claude Code non-interactively. It processes the prompt, prints the result to stdout, and exits without waiting for user input.
+    <div class="why-wrong"><strong>Why A fails:</strong> <code>--batch</code> is not a valid Claude Code CLI flag. <strong>Why C fails:</strong> Redirecting stdin is a Unix workaround, not a supported Claude Code feature; behavior is undefined. <strong>Why D fails:</strong> <code>CLAUDE_HEADLESS=true</code> is not a recognized Claude Code environment variable.</div>
+  </div>
+</fieldset>
+
+<!-- Q27 -->
+<fieldset class="q" data-answer="b">
+  <legend>Question 27</legend>
+  <div class="situation">A pull request changes 14 files in an inventory tracking module. A single-pass review of all files together produces inconsistent results: detailed feedback on some files but shallow comments on others, missed obvious bugs, and contradictory feedback (a pattern flagged in one file but identical code approved in another in the same PR).</div>
+  <p><strong>How should you restructure the review?</strong></p>
+  <label><input type="radio" name="q27" value="a"> A) Run three independent full-PR review passes and flag only issues that appear in at least two of the three runs.</label>
+  <label><input type="radio" name="q27" value="b"> B) Split into focused passes: review each file individually for local issues, then run a separate integration-oriented pass to examine cross-file data flows.</label>
+  <label><input type="radio" name="q27" value="c"> C) Require developers to split large PRs into smaller submissions of 3–4 files before running automated review.</label>
+  <label><input type="radio" name="q27" value="d"> D) Switch to a larger model with a bigger context window so it can pay sufficient attention to all 14 files in one pass.</label>
+  <div class="expl">
+    <strong>Correct: B.</strong> Focused per-file passes address the root cause — attention dilution — by ensuring consistent depth and reliable local issue detection. A separate integration pass then covers cross-file concerns.
+    <div class="why-wrong"><strong>Why A fails:</strong> Three independent passes with consensus filtering suppresses real bugs that require agreement across inconsistent detections. <strong>Why C fails:</strong> Shifts burden to developers; the system should adapt, not the users. <strong>Why D fails:</strong> Smell phrase: "switch to a larger model." Larger context does not fix attention quality; dilution persists.</div>
+  </div>
+</fieldset>
+
+<!-- Q28 -->
+<fieldset class="q" data-answer="a">
+  <legend>Question 28</legend>
+  <div class="situation">Your automated code review averages 15 findings per PR with a 40% false-positive rate. Bottleneck is investigation time: developers must click into each finding to read Claude's rationale before deciding whether to fix or dismiss. CLAUDE.md already has comprehensive rules. Stakeholders rejected any approach that filters findings before developers see them.</div>
+  <p><strong>What change best addresses investigation time?</strong></p>
+  <label><input type="radio" name="q28" value="a"> A) Require Claude to include its rationale and confidence estimate directly in each finding.</label>
+  <label><input type="radio" name="q28" value="b"> B) Add a post-processor that analyzes finding patterns and automatically suppresses those that match historical false-positive signatures.</label>
+  <label><input type="radio" name="q28" value="c"> C) Categorize findings as "blocking issues" vs "suggestions," with different review requirements by level.</label>
+  <label><input type="radio" name="q28" value="d"> D) Configure Claude to show only high-confidence findings, filtering uncertain flags before developers see them.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> Including rationale and confidence directly in each finding reduces investigation time by letting developers quickly triage without opening each finding. It satisfies the "no filtering" constraint because all findings remain visible while accelerating developer decision-making.
+    <div class="why-wrong"><strong>Why B fails:</strong> Post-processing that suppresses findings contradicts the stakeholder constraint of no filtering before developer review. <strong>Why C fails:</strong> Categorization helps with prioritization but does not eliminate the investigation time for individual findings. <strong>Why D fails:</strong> Filtering out uncertain findings also violates the stakeholder "no filtering" constraint.</div>
+  </div>
+</fieldset>
+
+<!-- Q29 -->
+<fieldset class="q" data-answer="a">
+  <legend>Question 29</legend>
+  <div class="situation">False-positive rates by category: security/correctness 8%, performance 18%, style/naming 52%, documentation 48%. Developer surveys show growing distrust — many dismiss findings without reading because "half are wrong." High-false-positive categories erode trust in accurate categories.</div>
+  <p><strong>Which approach best restores developer trust while improving the system?</strong></p>
+  <label><input type="radio" name="q29" value="a"> A) Temporarily disable high-false-positive categories (style, naming, documentation) and keep only high-precision categories while improving prompts.</label>
+  <label><input type="radio" name="q29" value="b"> B) Keep all categories enabled but display confidence scores with each finding so developers can decide what to investigate.</label>
+  <label><input type="radio" name="q29" value="c"> C) Keep all categories enabled and add few-shot examples to improve accuracy for each category over the next few weeks.</label>
+  <label><input type="radio" name="q29" value="d"> D) Apply a uniform strictness reduction across all categories to bring the overall false-positive rate down.</label>
+  <div class="expl">
+    <strong>Correct: A.</strong> Temporarily disabling high-false-positive categories immediately stops trust erosion by removing noisy findings, while preserving value from high-precision categories like security and correctness. It creates space to improve prompts before re-enabling.
+    <div class="why-wrong"><strong>Why B fails:</strong> Confidence scores shift burden to developers and do not immediately stop the trust erosion from noisy categories. <strong>Why C fails:</strong> Weeks of improvement provide no immediate relief; trust continues to erode in the meantime. <strong>Why D fails:</strong> Uniform reduction degrades high-value categories (security at 8% FP does not need reduction) while providing only marginal improvement in 52% FP categories.</div>
+  </div>
+</fieldset>
+
+<!-- Q30 -->
+<fieldset class="q" data-answer="c">
+  <legend>Question 30</legend>
+  <div class="situation">Your team uses synchronous Claude calls for two workflows: (1) a blocking pre-merge check that must complete before developers can merge, and (2) a technical debt report generated overnight for review the next morning. Your manager proposes moving both to the Message Batches API to save 50%.</div>
+  <p><strong>How should you evaluate this proposal?</strong></p>
+  <label><input type="radio" name="q30" value="a"> A) Move both to batch processing with fallback to synchronous calls if batches take too long.</label>
+  <label><input type="radio" name="q30" value="b"> B) Move both workflows to batch processing with status polling to verify completion.</label>
+  <label><input type="radio" name="q30" value="c"> C) Use batch processing only for technical debt reports; keep synchronous calls for pre-merge checks.</label>
+  <label><input type="radio" name="q30" value="d"> D) Keep synchronous calls for both workflows to avoid issues with batch result ordering.</label>
+  <div class="expl">
+    <strong>Correct: C.</strong> Message Batches API can take up to 24 hours with no latency SLA, which is acceptable for overnight technical debt reports but unacceptable for blocking pre-merge checks where developers wait. Match each workflow to the right API based on latency requirements.
+    <div class="why-wrong"><strong>Why A fails:</strong> A fallback mechanism adds complexity and makes savings unpredictable; the correct approach is to never route latency-sensitive work through batch. <strong>Why B fails:</strong> Moving the pre-merge check to batch means developers could wait up to 24 hours to merge a PR. <strong>Why D fails:</strong> Misses guaranteed cost savings for the overnight workflow that is a perfect batch candidate.</div>
+  </div>
+</fieldset>
+
+<!-- CHECK ANSWERS -->
+<button class="check-btn" onclick="checkAnswers()">Check Answers</button>
+<div id="score-box"></div>
+
+<!-- ═══════════════════════════════════════════ FOOTER NAV ═══ -->
+<div class="footer-nav">
+  <a href="day-08.html">← Day 8</a>
+  <span class="day-label">Day 9 of 10</span>
+  <a href="day-10.html">Day 10 →</a>
+</div>
+
+</div><!-- /.wrap -->
+
+<script>
+function checkAnswers() {
+  const questions = document.querySelectorAll('fieldset.q');
+  let correct = 0;
+  let answered = 0;
+
+  questions.forEach(function(q, i) {
+    const name = 'q' + (i + 1);
+    const selected = q.querySelector('input[name="' + name + '"]:checked');
+    const correct_answer = q.dataset.answer;
+    const expl = q.querySelector('.expl');
+
+    if (selected) {
+      answered++;
+      if (selected.value === correct_answer) {
+        correct++;
+        q.classList.remove('incorrect');
+        q.classList.add('correct');
+      } else {
+        q.classList.remove('correct');
+        q.classList.add('incorrect');
+        // Highlight correct option
+        const correctLabel = q.querySelector('input[value="' + correct_answer + '"]');
+        if (correctLabel) {
+          correctLabel.parentElement.style.fontWeight = '700';
+          correctLabel.parentElement.style.color = 'var(--ok)';
+        }
+      }
+    }
+
+    if (expl) expl.style.display = 'block';
+  });
+
+  const total = questions.length;
+  const pct = Math.round((correct / total) * 100);
+  const pass = correct >= 24;
+  const box = document.getElementById('score-box');
+
+  box.className = 'score-box ' + (pass ? 'pass' : 'fail');
+  box.innerHTML =
+    '<div class="num">' + correct + ' / ' + total + '</div>' +
+    '<div><strong>' + pct + '%</strong> — ' +
+    (pass
+      ? '<span style="color:var(--ok);font-weight:700">Pass-level (≥24/30 ≈ 720)</span>'
+      : '<span style="color:var(--danger);font-weight:700">Below pass threshold (24/30 ≈ 720 target)</span>') +
+    '</div>' +
+    '<div class="verdict">' +
+    (pass
+      ? 'Strong performance. Review any missed questions using the distractor playbook, then proceed to Day 10.'
+      : 'Focus on questions you missed. Re-read the distractor playbook heuristics that apply to each miss, then retry the mock before Day 10.') +
+    '</div>';
+
+  box.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+</script>
+</body>
+</html>

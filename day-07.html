@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 7 — Prompt Engineering &amp; Extraction Quality | Claude Certified Architect</title>
+<style>
+:root{
+  --bg:#f7f5f2; --surface:#ffffff; --ink:#1f2430; --muted:#6b7280;
+  --accent:#c15f3c; --accent-soft:#f6e3da; --ok:#2e7d52; --warn:#b45309;
+  --danger:#b3403a; --code-bg:#23272e; --border:#e5e0d8;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:18px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:.88rem}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.93rem}
+th{background:var(--accent-soft);text-align:left}
+th,td{border:1px solid var(--border);padding:8px 12px;vertical-align:top}
+.callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+.callout.tip{border-color:var(--ok);background:#edf6f0}
+.callout.trap{border-color:var(--danger);background:#faeeed}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:600;margin-right:6px}
+details.flash{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin:10px 0}
+details.flash summary{cursor:pointer;font-weight:600}
+details.flash summary::marker{color:var(--accent)}
+details.flash > div{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:var(--ink)}
+
+/* Header */
+header{background:#23272e;color:#fff;padding:20px 0}
+header .wrap-h{max-width:880px;margin:0 auto;padding:0 20px}
+header .label{font-size:.8rem;color:#9ca3af;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+header h1{margin:0 0 6px;font-size:1.05rem;color:#9ca3af;font-weight:400}
+header h2{margin:0;font-size:1.45rem;font-weight:700}
+header h2 span{color:var(--accent)}
+.header-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.time-badge{background:var(--accent);color:#fff;border-radius:999px;padding:3px 14px;font-size:.8rem;font-weight:600}
+.domain-badge{background:#374151;color:#d1d5db;border-radius:999px;padding:3px 14px;font-size:.8rem;font-weight:600}
+
+/* Progress strip */
+.progress-strip{display:flex;gap:4px;margin:20px 0}
+.progress-strip .seg{flex:1;height:7px;border-radius:4px;background:var(--border)}
+.progress-strip .seg.done{background:var(--accent)}
+.progress-strip .seg.current{background:var(--warn)}
+
+/* Objectives */
+.objectives ul{margin:8px 0 0;padding-left:22px}
+.objectives li{margin:6px 0}
+
+/* Section headings */
+h2.section-title{font-size:1.2rem;border-bottom:2px solid var(--accent-soft);padding-bottom:6px;margin-top:32px;margin-bottom:4px}
+h3{font-size:1rem;color:var(--ink);margin-top:20px;margin-bottom:6px}
+
+/* Key facts */
+.key-facts{background:var(--accent-soft);border:1px solid #e2b99a;border-radius:12px;padding:16px 22px;margin:18px 0}
+.key-facts h2{margin:0 0 10px;font-size:1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.05em}
+.key-facts ul{margin:0;padding-left:20px}
+.key-facts li{margin:5px 0;font-size:.93rem}
+
+/* Quiz */
+fieldset.q{border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:14px 0;background:var(--surface)}
+fieldset.q legend{font-weight:600;font-size:.95rem;padding:0 6px}
+fieldset.q label{display:block;margin:7px 0;cursor:pointer;font-size:.93rem}
+fieldset.q label input{margin-right:8px}
+.expl{display:none;margin-top:12px;padding:10px 14px;background:var(--bg);border-radius:8px;font-size:.9rem;border:1px solid var(--border)}
+fieldset.q.correct{border-color:var(--ok);background:#f0faf4}
+fieldset.q.incorrect{border-color:var(--danger);background:#fef2f2}
+#check-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px 28px;font-size:1rem;cursor:pointer;font-weight:600;margin-top:8px}
+#check-btn:hover{background:#a84f2f}
+#score-box{margin-top:16px;padding:14px 18px;border-radius:10px;font-weight:600;font-size:1rem;display:none}
+
+/* Footer nav */
+.footer-nav{display:flex;justify-content:space-between;align-items:center;margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:.9rem}
+.footer-nav a{color:var(--accent);text-decoration:none;font-weight:600}
+.footer-nav a:hover{text-decoration:underline}
+.footer-nav .center{color:var(--muted)}
+
+/* Diagram */
+.flow-diagram{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin:14px 0;overflow-x:auto}
+
+/* Side-by-side */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+@media(max-width:600px){.two-col{grid-template-columns:1fr}}
+.col-bad{background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:12px 14px}
+.col-good{background:#f0faf4;border:1px solid #86efac;border-radius:10px;padding:12px 14px}
+.col-bad h4,.col-good h4{margin:0 0 8px;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em}
+.col-bad h4{color:var(--danger)} .col-good h4{color:var(--ok)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap-h">
+    <div class="label">Claude Certified Architect – Foundations</div>
+    <h1>10-Day Study Plan</h1>
+    <h2>Day <span>7</span> of 10 — Prompt Engineering &amp; Extraction Quality</h2>
+    <div class="header-meta">
+      <span class="time-badge">~2.5 h</span>
+      <span class="domain-badge">Domain 4 · 20%</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- Progress strip -->
+  <div class="progress-strip">
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg current"></div>
+    <div class="seg"></div>
+    <div class="seg"></div>
+    <div class="seg"></div>
+  </div>
+
+  <!-- Learning objectives -->
+  <div class="card objectives">
+    <h2 style="margin:0 0 8px;font-size:1rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)">Learning Objectives</h2>
+    <ul>
+      <li>Decide when few-shot examples outperform prose instructions and which of the 5 example types to use.</li>
+      <li>Write explicit inclusion/exclusion criteria and severity definitions with code examples.</li>
+      <li>Diagnose false-positive problems and choose the correct mitigation strategy (disable vs. score vs. filter).</li>
+      <li>Design a validate-retry loop and predict whether a retry will succeed or fail.</li>
+      <li>Explain self-review bias and architect an independent-instance review pipeline.</li>
+      <li>Select between prompt chaining and dynamic decomposition for a given task type.</li>
+      <li>Apply the self-correction pattern to surface conflicts inside extracted data.</li>
+    </ul>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 class="section-title">1. Few-Shot Prompting</h2>
+
+  <div class="card">
+    <h3>Why examples beat prose</h3>
+    <p>A prose instruction like <em>"be more precise"</em> is ambiguous — each reader interprets it differently. A concrete input/output example is unambiguous: it shows both the expected format AND the decision logic simultaneously. The model does not memorize the examples; it <strong>generalizes the pattern</strong> to novel inputs.</p>
+
+    <div class="callout tip">
+      <strong>EXAM TIP:</strong> The exam tests whether you can distinguish "add more instructions" from "add targeted examples." When the failure mode is inconsistent format or wrong handling of edge cases, the answer is almost always few-shot, not more prose.
+    </div>
+
+    <h3>The 5 example types</h3>
+    <table>
+      <thead><tr><th>Type</th><th>Problem it solves</th><th>Mini-example</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Ambiguous scenarios with rationale</strong></td>
+          <td>Model picks the wrong tool or action when intent is unclear</td>
+          <td>
+            <code>"My order is broken" → get_customer + lookup_order</code><br>
+            <em>Rationale: "broken" could mean damaged — need details first.</em><br><br>
+            <code>"Get me a manager" → escalate_to_human immediately</code><br>
+            <em>Rationale: explicit human request, do not attempt autonomous resolution.</em>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Output formatting</strong></td>
+          <td>Schema drift — model invents field names or omits required fields</td>
+          <td><code>{"location":"src/auth/login.ts:42","issue":"SQL injection","severity":"critical","suggested_fix":"…"}</code></td>
+        </tr>
+        <tr>
+          <td><strong>Acceptable vs. problematic code</strong></td>
+          <td>Over-reporting (style) or under-reporting (real bugs)</td>
+          <td>
+            <code>// OK — do NOT flag:<br>items.filter(x => x.active)</code><br>
+            <code>// Flag:<br>items.filter(x => x.active == true) // use ===</code>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Varied document structures</strong></td>
+          <td>Extraction fails when doc format changes (inline vs. bibliography citations)</td>
+          <td>
+            <code>"rate is 42% (Smith, 2023)" → {"source":"Smith,2023","type":"inline_citation"}</code><br>
+            <code>"rate is 42% [1]" → {"source":"reference_1","type":"bibliography"}</code>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Informal measurements</strong></td>
+          <td>Non-standard units are too diverse for rules ("a handful", "a pinch")</td>
+          <td><code>"two handfuls of rice" → {"amount":"~100g","precision":"approximate"}</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Sizing rule — quality over quantity</h3>
+    <p>The exam tests this directly. The correct formula:</p>
+    <div class="callout tip">
+      <strong>4–6 targeted examples covering the AMBIGUOUS cases with rationale</strong> outperforms <strong>10–15 generic examples grouped by tool</strong>. More examples dilute signal; targeted examples at the hard cases compress the most decision logic into the fewest tokens.
+    </div>
+
+    <h3>Format normalization alongside schemas</h3>
+    <p>A strict JSON schema prevents syntax errors but not semantic inconsistency (e.g., <code>"five bucks"</code> is a valid string). Add normalization rules alongside the schema:</p>
+    <pre><code>Normalization rules:
+- Dates:      always ISO 8601 (YYYY-MM-DD); "yesterday" → compute absolute date
+- Currency:   numeric + code; "five bucks" → {"amount": 5, "currency": "USD"}
+- Percentages: decimal fraction; "half" → 0.5</code></pre>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 class="section-title">2. Explicit Criteria vs. Vague Instructions</h2>
+
+  <div class="card">
+    <p>Vague instructions transfer ambiguity to the model. The model resolves that ambiguity arbitrarily and inconsistently. Explicit criteria replace judgment calls with binary rules the model can apply deterministically.</p>
+
+    <div class="two-col">
+      <div class="col-bad">
+        <h4>Vague (bad)</h4>
+        <pre style="font-size:.82rem;margin:0"><code>Check code comments for accuracy.
+Be conservative — report only
+high-confidence findings.</code></pre>
+        <p style="font-size:.85rem;margin:8px 0 0">Problem: "accuracy" and "conservative" are undefined. Model fills in its own interpretation every run.</p>
+      </div>
+      <div class="col-good">
+        <h4>Explicit (good)</h4>
+        <pre style="font-size:.82rem;margin:0"><code>Flag a comment ONLY if:
+1. It describes behavior that
+   CONTRADICTS actual code
+2. It references a non-existent
+   function or variable
+3. A TODO refers to a bug already
+   fixed in code
+
+Do NOT flag:
+- Stylistically outdated comments
+- Minor wording inaccuracies
+- Missing comments</code></pre>
+      </div>
+    </div>
+
+    <h3>Severity definitions must include code examples</h3>
+    <table>
+      <thead><tr><th>Level</th><th>Definition</th><th>Code example</th></tr></thead>
+      <tbody>
+        <tr><td><strong>CRITICAL</strong></td><td>Runtime failure for users</td><td>NullPointerException during payment processing</td></tr>
+        <tr><td><strong>HIGH</strong></td><td>Security vulnerability</td><td>SQL injection, XSS, missing authorization check</td></tr>
+        <tr><td><strong>MEDIUM</strong></td><td>Logic bug without immediate impact</td><td>Wrong sort order, off-by-one error</td></tr>
+        <tr><td><strong>LOW</strong></td><td>Code quality</td><td>Duplicated logic, suboptimal algorithm for small data</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — "Be more conservative":</strong> This instruction is known to be broken. It asks the model to calibrate a probabilistic threshold it cannot reliably control. The correct fix is <em>categorical explicit criteria</em> that define what IS and IS NOT reportable — not a confidence dial.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 class="section-title">3. False Positives, Trust Erosion, and Mitigation</h2>
+
+  <div class="card">
+    <h3>The trust-erosion mechanism</h3>
+    <p>High false-positive rates in noisy categories damage trust in the categories that are actually accurate. If developers see style false positives 52% of the time and documentation false positives 48% of the time, they start ignoring all findings — including the security findings that are accurate 92% of the time.</p>
+
+    <table>
+      <thead><tr><th>Category</th><th>False Positive Rate</th><th>Developer behavior</th></tr></thead>
+      <tbody>
+        <tr><td>Style</td><td>~52%</td><td>Ignore → stops reviewing style findings</td></tr>
+        <tr><td>Documentation</td><td>~48%</td><td>Ignore → stops reviewing doc findings</td></tr>
+        <tr><td>Security</td><td>~8%</td><td>High accuracy — but trust already eroded</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Correct mitigation strategy</h3>
+    <div class="callout tip">
+      <strong>EXAM TIP — Priority order:</strong>
+      <ol style="margin:8px 0 0">
+        <li><strong>Temporarily disable the noisy category</strong> while improving the prompt. This is always better than adding confidence scores or applying uniform strictness across all categories.</li>
+        <li>Add <code>detected_pattern</code> to every finding — enables post-hoc FP analysis to find the specific patterns causing noise.</li>
+        <li>Add <code>rationale</code> and <code>confidence</code> INSIDE each finding so engineers can investigate quickly when you cannot disable the category.</li>
+      </ol>
+    </div>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP:</strong> Adding a universal confidence threshold (e.g., "only report if confidence &gt; 0.8") is a workaround that suppresses accurate findings too. Category-level disabling is the targeted fix.
+    </div>
+
+    <h3>Example finding with analysis fields</h3>
+    <pre><code>{
+  "location": "src/auth/login.ts:87",
+  "issue": "Missing null check before property access",
+  "severity": "HIGH",
+  "detected_pattern": "property_access_without_guard",
+  "rationale": "userObj.email accessed on line 87; userObj can be null when OAuth returns partial data",
+  "confidence": 0.91
+}</code></pre>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 class="section-title">4. Prompt Chaining</h2>
+
+  <div class="card">
+    <h3>Why chaining beats monolithic prompts</h3>
+    <p><strong>Attention dilution</strong>: when a model receives many files simultaneously, it tends to produce shallow commentary on some files and misses bugs in others. Chaining forces a focused analysis context per step.</p>
+
+    <div class="flow-diagram">
+      <svg viewBox="0 0 760 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:760px;font-family:inherit">
+        <!-- Step 1 -->
+        <rect x="10" y="30" width="160" height="60" rx="8" fill="#f6e3da" stroke="#c15f3c" stroke-width="1.5"/>
+        <text x="90" y="55" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2430">Step 1</text>
+        <text x="90" y="71" text-anchor="middle" font-size="11" fill="#6b7280">Analyze auth.ts</text>
+        <text x="90" y="84" text-anchor="middle" font-size="10" fill="#6b7280">(local issues only)</text>
+        <!-- Arrow -->
+        <line x1="170" y1="60" x2="205" y2="60" stroke="#c15f3c" stroke-width="2" marker-end="url(#arrow)"/>
+        <!-- Step 2 -->
+        <rect x="205" y="30" width="160" height="60" rx="8" fill="#f6e3da" stroke="#c15f3c" stroke-width="1.5"/>
+        <text x="285" y="55" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2430">Step 2</text>
+        <text x="285" y="71" text-anchor="middle" font-size="11" fill="#6b7280">Analyze database.ts</text>
+        <text x="285" y="84" text-anchor="middle" font-size="10" fill="#6b7280">(local issues only)</text>
+        <!-- Arrow -->
+        <line x1="365" y1="60" x2="400" y2="60" stroke="#c15f3c" stroke-width="2" marker-end="url(#arrow)"/>
+        <!-- Step 3 -->
+        <rect x="400" y="30" width="160" height="60" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+        <text x="480" y="55" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2430">Step 3</text>
+        <text x="480" y="71" text-anchor="middle" font-size="11" fill="#6b7280">Integration pass</text>
+        <text x="480" y="84" text-anchor="middle" font-size="10" fill="#6b7280">(cross-file issues)</text>
+        <!-- Arrow -->
+        <line x1="560" y1="60" x2="595" y2="60" stroke="#2e7d52" stroke-width="2" marker-end="url(#arrow2)"/>
+        <!-- Output -->
+        <rect x="595" y="30" width="155" height="60" rx="8" fill="#f7f5f2" stroke="#e5e0d8" stroke-width="1.5"/>
+        <text x="672" y="55" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2430">Output</text>
+        <text x="672" y="71" text-anchor="middle" font-size="11" fill="#6b7280">Unified findings</text>
+        <text x="672" y="84" text-anchor="middle" font-size="10" fill="#6b7280">+ module-boundary bugs</text>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#c15f3c"/>
+          </marker>
+          <marker id="arrow2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#2e7d52"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+
+    <table>
+      <thead><tr><th>Approach</th><th>Use when</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Prompt chaining</strong></td><td>Predictable, repeatable tasks — steps known upfront</td><td>Code review, file migration, multi-file extraction</td></tr>
+        <tr><td><strong>Dynamic decomposition</strong></td><td>Open-ended investigations — subtasks emerge during execution</td><td>Architecture audit, debugging unknown failure (see Day 3)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 class="section-title">5. The Interview Pattern</h2>
+
+  <div class="card">
+    <p>Before implementing, Claude proactively asks clarifying questions to surface assumptions that would otherwise cause costly rework.</p>
+
+    <pre><code>Before implementing caching for the API, a few questions:
+1. Which cache invalidation strategy — TTL or event-based?
+2. Is stale data acceptable when the cache is unavailable?
+3. Should caching be per-user or global?
+4. What is the expected data volume to cache?</code></pre>
+
+    <h3>When to use it</h3>
+    <table>
+      <thead><tr><th>Situation</th><th>Why interview first?</th></tr></thead>
+      <tbody>
+        <tr><td>Unfamiliar domain (fintech, healthcare, legal)</td><td>Domain constraints are non-obvious; wrong assumption = wrong design</td></tr>
+        <tr><td>Non-obvious implications (caching, failure modes)</td><td>Multiple valid choices with different trade-offs</td></tr>
+        <tr><td>Multiple viable approaches</td><td>Best choice depends on context the model does not have</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 class="section-title">6. Validation &amp; Retry-With-Feedback</h2>
+
+  <div class="card">
+    <h3>The loop</h3>
+
+    <div class="flow-diagram">
+      <svg viewBox="0 0 760 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:760px;font-family:inherit">
+        <!-- Extract -->
+        <rect x="20" y="70" width="130" height="50" rx="8" fill="#f6e3da" stroke="#c15f3c" stroke-width="1.5"/>
+        <text x="85" y="91" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2430">1. Extract</text>
+        <text x="85" y="108" text-anchor="middle" font-size="10" fill="#6b7280">Claude → JSON</text>
+        <!-- Arrow -->
+        <line x1="150" y1="95" x2="185" y2="95" stroke="#c15f3c" stroke-width="2" marker-end="url(#a1)"/>
+        <!-- Validate -->
+        <rect x="185" y="70" width="140" height="50" rx="8" fill="#f6e3da" stroke="#c15f3c" stroke-width="1.5"/>
+        <text x="255" y="91" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2430">2. Validate</text>
+        <text x="255" y="108" text-anchor="middle" font-size="10" fill="#6b7280">Pydantic / JSON Schema</text>
+        <!-- Pass arrow -->
+        <line x1="325" y1="95" x2="365" y2="95" stroke="#2e7d52" stroke-width="2" marker-end="url(#a2)"/>
+        <text x="345" y="88" text-anchor="middle" font-size="10" fill="#2e7d52">PASS</text>
+        <!-- Accept -->
+        <rect x="365" y="70" width="110" height="50" rx="8" fill="#edf6f0" stroke="#2e7d52" stroke-width="1.5"/>
+        <text x="420" y="91" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2430">3. Accept</text>
+        <text x="420" y="108" text-anchor="middle" font-size="10" fill="#6b7280">Use result</text>
+        <!-- Fail path down from Validate -->
+        <line x1="255" y1="120" x2="255" y2="155" stroke="#b3403a" stroke-width="2"/>
+        <line x1="255" y1="155" x2="600" y2="155" stroke="#b3403a" stroke-width="2"/>
+        <text x="400" y="148" text-anchor="middle" font-size="10" fill="#b3403a">FAIL → retry with: original doc + bad extraction + specific error</text>
+        <!-- Retry box -->
+        <rect x="510" y="60" width="160" height="70" rx="8" fill="#faeeed" stroke="#b3403a" stroke-width="1.5"/>
+        <text x="590" y="85" text-anchor="middle" font-size="11" font-weight="600" fill="#1f2430">4. Retry</text>
+        <text x="590" y="101" text-anchor="middle" font-size="10" fill="#6b7280">+ original doc</text>
+        <text x="590" y="115" text-anchor="middle" font-size="10" fill="#6b7280">+ bad extraction</text>
+        <text x="590" y="128" text-anchor="middle" font-size="10" fill="#6b7280">+ specific error msg</text>
+        <!-- Arrow from retry back to Extract area -->
+        <line x1="590" y1="155" x2="590" y2="172" stroke="#b3403a" stroke-width="2"/>
+        <line x1="590" y1="172" x2="85" y2="172" stroke="#b3403a" stroke-width="2"/>
+        <line x1="85" y1="172" x2="85" y2="120" stroke="#b3403a" stroke-width="2" marker-end="url(#a3)"/>
+        <defs>
+          <marker id="a1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#c15f3c"/></marker>
+          <marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#2e7d52"/></marker>
+          <marker id="a3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#b3403a"/></marker>
+        </defs>
+      </svg>
+    </div>
+
+    <h3>Retry works / retry fails</h3>
+    <table>
+      <thead><tr><th>Situation</th><th>Retry effective?</th><th>Reason</th></tr></thead>
+      <tbody>
+        <tr><td>Date in the wrong format ("Jan 5" instead of "2025-01-05")</td><td style="color:var(--ok)"><strong>YES</strong></td><td>Format error — model has the info, just used wrong representation</td></tr>
+        <tr><td>Field placed in the wrong JSON location</td><td style="color:var(--ok)"><strong>YES</strong></td><td>Structural error — model can reposition</td></tr>
+        <tr><td>Arithmetic inconsistency (total ≠ sum of items)</td><td style="color:var(--ok)"><strong>YES</strong></td><td>Model can re-check arithmetic within the document</td></tr>
+        <tr><td>Required field not present in source document</td><td style="color:var(--danger)"><strong>NO</strong></td><td>Information does not exist — retry will hallucinate or still fail</td></tr>
+        <tr><td>Required context is in a different document not provided</td><td style="color:var(--danger)"><strong>NO</strong></td><td>External context — not available to the model regardless of retries</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>EXAM TIP — Pydantic roles (four things to know):</strong>
+      <ul style="margin:6px 0 0">
+        <li><strong>Structural validation:</strong> types, required fields, enum constraints checked after receiving JSON</li>
+        <li><strong>Semantic validation:</strong> custom validators enforce business logic (sum of items == total; start_date &lt; end_date)</li>
+        <li><strong>Validate–retry loops:</strong> on failure, construct an error message and re-prompt with error context</li>
+        <li><strong>JSON Schema generation:</strong> Pydantic models generate JSON Schema for <code>tool_use</code> — single source of truth</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 class="section-title">7. Self-Correction Pattern</h2>
+
+  <div class="card">
+    <p>Instead of trusting a single extracted value, instruct the model to extract BOTH the stated value and a computed value, then flag conflicts explicitly. The application handles the discrepancy — the model does not decide which value wins.</p>
+
+    <pre><code>{
+  "stated_total": "$150.00",
+  "calculated_total": "$145.00",
+  "conflict_detected": true,
+  "line_items": [
+    {"name": "Widget A", "price": 75.00},
+    {"name": "Widget B", "price": 70.00}
+  ]
+}</code></pre>
+
+    <p><code>conflict_detected: true</code> surfaces the inconsistency without suppressing either value, allowing downstream logic (escalate to human review, flag in UI, trigger reprocessing) to decide how to handle it.</p>
+
+    <div class="callout tip">
+      <strong>EXAM TIP:</strong> Self-correction is about making conflicts VISIBLE, not resolving them inside the prompt. The model extracts both, the system decides.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 class="section-title">8. Multi-Instance &amp; Multi-Pass Review</h2>
+
+  <div class="card">
+    <h3>Self-review bias</h3>
+    <p>When a model reviews its own output, it retains the reasoning context from generation. This means it is <em>less likely to challenge its own decisions</em> — it already "knows" why it made those choices. Independent review eliminates this bias.</p>
+
+    <table>
+      <thead><tr><th>Approach</th><th>Mechanism</th><th>Strength</th></tr></thead>
+      <tbody>
+        <tr><td>Self-review (same instance)</td><td>Model reviews its own output in the same context</td><td>Cheap, catches obvious errors only</td></tr>
+        <tr><td>Independent second instance</td><td>Fresh context, no generation history — reviews the output as if seeing it for the first time</td><td>Catches subtle issues, logic flaws</td></tr>
+        <tr><td>Multi-pass (per-file + integration)</td><td>Per-file local analysis first, then cross-file integration pass</td><td>Avoids attention dilution; catches both local and boundary bugs</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Confidence self-reports — right use vs. wrong use</h3>
+    <div class="two-col">
+      <div class="col-good">
+        <h4>Correct use</h4>
+        <p style="font-size:.9rem">Routing: route low-confidence findings to human review. This is informational — it shapes triage, not policy.</p>
+      </div>
+      <div class="col-bad">
+        <h4>Wrong use</h4>
+        <p style="font-size:.9rem">Escalation gate: "only escalate if confidence &lt; 0.5." Calibration is unreliable; you will suppress real issues. Use categorical criteria instead.</p>
+      </div>
+    </div>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP:</strong> Using confidence scores as hard thresholds for security findings. A high-confidence score does not mean the finding is safe to ignore. Use confidence only as a soft routing signal.
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+
+  <!-- Key facts -->
+  <div class="key-facts">
+    <h2>Key Facts — Memorize These</h2>
+    <ul>
+      <li><strong>4–6</strong> targeted few-shot examples beats <strong>10–15</strong> generic examples.</li>
+      <li>The 5 example types: ambiguous scenarios w/ rationale, output formatting, acceptable-vs-problematic code, varied document structures, informal measurements.</li>
+      <li><strong>"Be more conservative"</strong> is a known-broken instruction — replace with categorical explicit criteria.</li>
+      <li>Style false positives ~52%, docs ~48% → erode trust in security (accurate at ~92%).</li>
+      <li>Correct FP mitigation: <strong>temporarily disable the noisy category</strong>, not confidence scores or uniform strictness.</li>
+      <li><code>detected_pattern</code> field enables post-hoc FP analysis.</li>
+      <li>Retry <strong>works</strong>: format errors, structural errors, arithmetic inconsistencies.</li>
+      <li>Retry <strong>fails</strong>: info absent from source, context in external document.</li>
+      <li>Pydantic roles: structural validation, semantic validators, validate-retry loops, JSON Schema generation for <code>tool_use</code>.</li>
+      <li>Self-correction = extract <code>stated_total</code> + <code>calculated_total</code> + <code>conflict_detected</code>.</li>
+      <li>Self-review bias: model retains generation reasoning → use independent second instance.</li>
+      <li>Confidence scores → routing only, never hard escalation gates.</li>
+      <li>Chaining for predictable repeatable tasks; dynamic decomposition for open-ended (see Day 3).</li>
+    </ul>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Flashcards -->
+  <h2 class="section-title">Flashcards</h2>
+
+  <details class="flash">
+    <summary>Why do 4–6 targeted few-shot examples outperform 10–15 generic ones?</summary>
+    <div>Targeted examples cover the ambiguous cases where the model is most likely to err, and each includes rationale explaining the decision logic. Generic examples at common/easy cases add tokens without adding decision signal. Quality of coverage beats raw count.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What does a few-shot example for an ambiguous scenario MUST include beyond input/output?</summary>
+    <div>A <strong>rationale</strong> line that explains WHY this action was chosen for this ambiguous input. Without rationale, the model learns the mapping but not the decision rule — so it cannot generalize correctly to new ambiguous cases.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Why is "Be more conservative" an ineffective instruction?</summary>
+    <div>It asks the model to adjust a probabilistic confidence threshold it cannot reliably control. The real fix is categorical explicit criteria: define exactly which conditions qualify as reportable and which do not. That is deterministic, not probabilistic.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Style false positives are ~52%. What is the correct mitigation?</summary>
+    <div>Temporarily disable the style category entirely while you improve the prompt. This is better than adding confidence thresholds (which suppress accurate findings too) or applying uniform strictness (which harms other categories). Targeted category-level disabling is the precise fix.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is the <code>detected_pattern</code> field used for?</summary>
+    <div>It records the specific pattern that triggered each finding (e.g., <code>"property_access_without_guard"</code>). After reviewing many findings, you can group by <code>detected_pattern</code> to identify which patterns are generating false positives — enabling targeted prompt improvements rather than blanket changes.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Retry-with-feedback: when does it work vs. when does it fail?</summary>
+    <div><strong>Works:</strong> format errors (wrong date format), structural errors (field in wrong location), arithmetic inconsistencies (the model re-checks math in the document).<br><strong>Fails:</strong> information is absent from the source document (model has nothing to correct from), required context is in an external document not provided.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Name the 4 exam-relevant roles of Pydantic.</summary>
+    <div>1. Structural validation (types, required fields, enums). 2. Semantic validators (business logic: sum == total, start &lt; end). 3. Validate-retry loops (on failure, re-prompt with error context). 4. JSON Schema generation for <code>tool_use</code> (single source of truth for schema).</div>
+  </details>
+
+  <details class="flash">
+    <summary>What does the self-correction pattern produce?</summary>
+    <div>Three fields: <code>stated_total</code> (what the document says), <code>calculated_total</code> (what the line items add up to), and <code>conflict_detected: true/false</code>. The model does not resolve the conflict — it surfaces it. The application decides how to handle it.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Why does self-review by the same instance underperform independent review?</summary>
+    <div>The reviewing instance retains the generation reasoning context — it already "knows" why it made each decision and is psychologically (informationally) primed to agree with itself. An independent instance has no generation context and evaluates the output on its own merits, making it more likely to catch subtle errors and logic flaws.</div>
+  </details>
+
+  <details class="flash">
+    <summary>When should you use confidence scores?</summary>
+    <div>Only as a <strong>soft routing signal</strong>: route low-confidence findings to human review for triage. Never use them as hard thresholds or escalation gates — confidence calibration is unreliable and will suppress real issues.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Prompt chaining vs. dynamic decomposition — decision rule?</summary>
+    <div><strong>Chaining:</strong> all steps are known upfront, task is predictable and repeatable (code review, file migration). <strong>Dynamic decomposition:</strong> subtasks only become clear during execution, open-ended investigation (architecture audit, unknown failure debugging).</div>
+  </details>
+
+  <details class="flash">
+    <summary>What problem does the "varied document structures" example type solve?</summary>
+    <div>Extraction fails when the document format changes unexpectedly (inline citation vs. bibliography reference, table vs. prose). Providing examples of extraction from both formats teaches the model to handle both correctly, rather than silently applying the format from the dominant training examples.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is format normalization and why is it necessary alongside JSON schemas?</summary>
+    <div>Normalization rules convert semantically inconsistent but syntactically valid values to a canonical form (e.g., "five bucks" → <code>{"amount":5,"currency":"USD"}</code>, "yesterday" → ISO 8601 date). Strict JSON schemas prevent syntax errors but NOT semantic inconsistency — normalization rules close that gap.</div>
+  </details>
+
+  <details class="flash">
+    <summary>When is the Interview Pattern appropriate?</summary>
+    <div>Unfamiliar domain (fintech, healthcare, legal — domain constraints are non-obvious). Tasks with non-obvious implications (cache invalidation, failure modes). Multiple viable approaches where the best depends on context the model does not have.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is attention dilution and how does prompt chaining solve it?</summary>
+    <div>Attention dilution occurs when a model receives too many files in one context window — it provides shallow commentary on some files and misses bugs in others. Chaining forces a full focused analysis context per file, then an integration pass for cross-file interactions.</div>
+  </details>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <!-- Self-quiz -->
+  <h2 class="section-title">Self-Quiz</h2>
+
+  <div class="card">
+
+    <fieldset class="q" data-answer="b">
+      <legend>Q1. A code review pipeline produces inconsistent output: sometimes it reports style issues, sometimes it ignores them. The most effective fix is to:</legend>
+      <label><input type="radio" name="q1" value="a"> A. Add more detailed prose instructions explaining what "style" means.</label>
+      <label><input type="radio" name="q1" value="b"> B. Add 4–6 few-shot examples showing acceptable-vs-problematic code with rationale.</label>
+      <label><input type="radio" name="q1" value="c"> C. Increase the temperature to reduce determinism.</label>
+      <label><input type="radio" name="q1" value="d"> D. Switch to a larger model with a bigger context window.</label>
+      <div class="expl">
+        <strong>Correct: B.</strong> Inconsistent output on edge cases is exactly the problem few-shot examples solve — they show the decision logic unambiguously for both acceptable and problematic cases. Adding more prose instructions (A) amplifies the original problem (ambiguous prose). Temperature (C) controls randomness, not consistency. A larger model (D) does not fix an underspecified prompt.
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="c">
+      <legend>Q2. You are adding few-shot examples to improve handling of ambiguous customer intents. Which sizing rule is correct?</legend>
+      <label><input type="radio" name="q2" value="a"> A. 10–15 generic examples grouped by tool call.</label>
+      <label><input type="radio" name="q2" value="b"> B. At least 20 examples to cover all edge cases.</label>
+      <label><input type="radio" name="q2" value="c"> C. 4–6 examples targeted at the ambiguous cases, each with rationale.</label>
+      <label><input type="radio" name="q2" value="d"> D. 2 examples — one positive, one negative.</label>
+      <div class="expl">
+        <strong>Correct: C.</strong> The exam-tested rule is 4–6 targeted examples at the hard cases with rationale. More generic examples (A, B) add tokens without adding decision signal. Two examples (D) are usually insufficient to demonstrate both the full schema and the decision logic for ambiguous cases.
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="d">
+      <legend>Q3. A prompt instructs the model: "Be conservative — only report high-confidence findings." Findings are still inconsistent. The root cause is:</legend>
+      <label><input type="radio" name="q3" value="a"> A. The model needs more context about the codebase.</label>
+      <label><input type="radio" name="q3" value="b"> B. The prompt lacks enough examples for each finding type.</label>
+      <label><input type="radio" name="q3" value="c"> C. The system prompt is overriding the user-turn instruction.</label>
+      <label><input type="radio" name="q3" value="d"> D. "Be conservative" is a vague instruction — the model cannot reliably calibrate a confidence threshold.</label>
+      <div class="expl">
+        <strong>Correct: D.</strong> "Be more conservative" is a known-broken instruction. It asks for probabilistic threshold calibration the model cannot reliably perform. The fix is categorical explicit criteria that define what IS and IS NOT reportable — deterministic rules, not a confidence dial. A, B, C may be real in other contexts, but they are not the root cause here.
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="a">
+      <legend>Q4. Style findings have a 52% false-positive rate. Security findings have an 8% false-positive rate. Developers are now ignoring security findings too. The correct mitigation is:</legend>
+      <label><input type="radio" name="q4" value="a"> A. Temporarily disable the style category while improving its prompt.</label>
+      <label><input type="radio" name="q4" value="b"> B. Apply a uniform confidence threshold of 0.8 across all categories.</label>
+      <label><input type="radio" name="q4" value="c"> C. Add a confidence field to each finding so developers can filter.</label>
+      <label><input type="radio" name="q4" value="d"> D. Increase the number of style examples to improve accuracy first.</label>
+      <div class="expl">
+        <strong>Correct: A.</strong> Temporarily disabling the noisy category is the targeted fix — it stops eroding developer trust without affecting the accurate security category. A uniform threshold (B) suppresses accurate security findings too. Confidence filtering (C) shifts the problem to developers and does not fix the underlying prompt. Adding more examples (D) may help eventually but does not immediately stop the trust erosion — disabling first, then fixing, is the right order.
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="c">
+      <legend>Q5. A retry-with-feedback loop fails on the second attempt. Which scenario is the most likely cause?</legend>
+      <label><input type="radio" name="q5" value="a"> A. The date field was formatted as "Jan 5" instead of "2025-01-05".</label>
+      <label><input type="radio" name="q5" value="b"> B. The total field was placed under "metadata" instead of "summary".</label>
+      <label><input type="radio" name="q5" value="c"> C. The required vendor address is only in a separate PDF not included in the prompt.</label>
+      <label><input type="radio" name="q5" value="d"> D. The line_items array sum does not match the stated total.</label>
+      <div class="expl">
+        <strong>Correct: C.</strong> Retry fails when the information is absent from the source. Providing better error context cannot help if the data does not exist in the provided document. Options A and B are format/structural errors — retry works for these. Option D is an arithmetic inconsistency — the model can re-check arithmetic within the document, so retry can work.
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="b">
+      <legend>Q6. You need to review a large change that touches 8 files. The best architectural approach to avoid attention dilution is:</legend>
+      <label><input type="radio" name="q6" value="a"> A. Send all 8 files in a single prompt with a large context window.</label>
+      <label><input type="radio" name="q6" value="b"> B. Chain per-file passes followed by an integration pass for cross-file issues.</label>
+      <label><input type="radio" name="q6" value="c"> C. Use dynamic decomposition so the model decides which files to analyze.</label>
+      <label><input type="radio" name="q6" value="d"> D. Use a second model instance to review all 8 files simultaneously.</label>
+      <div class="expl">
+        <strong>Correct: B.</strong> Per-file passes ensure focused analysis quality per file; the integration pass then catches cross-file boundary issues. This is the explicit pattern from Guide Ch. 6.3 and Domain 4.6. A single prompt (A) causes attention dilution — the model provides shallow coverage of some files. Dynamic decomposition (C) is for open-ended investigations where subtasks are unknown upfront. A second instance (D) without chaining still suffers from attention dilution across 8 files.
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="d">
+      <legend>Q7. A model is asked to review its own generated summary. Compared to an independent second instance, what is the primary weakness of self-review?</legend>
+      <label><input type="radio" name="q7" value="a"> A. The model uses more tokens when reviewing its own output.</label>
+      <label><input type="radio" name="q7" value="b"> B. Self-review requires tool_use, which adds latency.</label>
+      <label><input type="radio" name="q7" value="c"> C. The model cannot access its own output in the same context window.</label>
+      <label><input type="radio" name="q7" value="d"> D. The reviewing instance retains its generation reasoning and is less likely to challenge its own decisions.</label>
+      <div class="expl">
+        <strong>Correct: D.</strong> Self-review bias is caused by retained reasoning context — the model already "knows" why it made each decision and is primed to agree with itself. This is the exam-stated mechanism (Guide Ch. 4.6). A, B, C are all false — token count, latency, and context access are not the issue.
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="a">
+      <legend>Q8. You extract invoice data and find that <code>stated_total</code> and <code>calculated_total</code> disagree. <code>conflict_detected</code> is <code>true</code>. The correct next action is:</legend>
+      <label><input type="radio" name="q8" value="a"> A. Let the application decide how to handle the discrepancy (escalate, flag, reprocess).</label>
+      <label><input type="radio" name="q8" value="b"> B. Trust <code>stated_total</code> — it comes from the document author.</label>
+      <label><input type="radio" name="q8" value="c"> C. Trust <code>calculated_total</code> — arithmetic is deterministic.</label>
+      <label><input type="radio" name="q8" value="d"> D. Retry the extraction — the model made an arithmetic error.</label>
+      <div class="expl">
+        <strong>Correct: A.</strong> The self-correction pattern exists to surface conflicts, not to resolve them inside the prompt. Which total is "right" is a business decision (typo in the document? discount not itemized? rounding?). The application has the context to decide. B and C both pick a winner without business context. D misunderstands the pattern — conflict_detected:true means the model successfully detected the inconsistency; the conflict is real, not a model error.
+      </div>
+    </fieldset>
+
+    <button id="check-btn" onclick="checkQuiz()">Check Answers</button>
+    <div id="score-box"></div>
+  </div>
+
+  <!-- Footer nav -->
+  <div class="footer-nav">
+    <a href="day-06.html">← Day 6</a>
+    <span class="center">Day 7 of 10</span>
+    <a href="day-08.html">Day 8 →</a>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+function checkQuiz() {
+  const questions = document.querySelectorAll('fieldset.q');
+  let score = 0;
+  let answered = 0;
+
+  questions.forEach(function(q) {
+    const correct = q.dataset.answer;
+    const selected = q.querySelector('input:checked');
+    const expl = q.querySelector('.expl');
+
+    q.classList.remove('correct', 'incorrect');
+    expl.style.display = 'block';
+
+    if (selected) {
+      answered++;
+      if (selected.value === correct) {
+        q.classList.add('correct');
+        score++;
+      } else {
+        q.classList.add('incorrect');
+      }
+    } else {
+      q.classList.add('incorrect');
+    }
+  });
+
+  const box = document.getElementById('score-box');
+  const pct = Math.round((score / questions.length) * 100);
+  box.style.display = 'block';
+
+  if (pct >= 80) {
+    box.style.background = '#edf6f0';
+    box.style.border = '1px solid #2e7d52';
+    box.style.color = '#2e7d52';
+    box.innerHTML = 'Score: ' + score + ' / ' + questions.length + ' (' + pct + '%) — Exam-ready for this topic.';
+  } else {
+    box.style.background = '#faeeed';
+    box.style.border = '1px solid #b3403a';
+    box.style.color = '#b3403a';
+    box.innerHTML = 'Score: ' + score + ' / ' + questions.length + ' (' + pct + '%) — Review the highlighted sections and retry.';
+  }
+}
+</script>
+
+</body>
+</html>

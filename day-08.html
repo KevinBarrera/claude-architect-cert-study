@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 8 — Reliability: Escalation, Context Management &amp; Provenance</title>
+<style>
+:root{
+  --bg:#f7f5f2; --surface:#ffffff; --ink:#1f2430; --muted:#6b7280;
+  --accent:#c15f3c; --accent-soft:#f6e3da; --ok:#2e7d52; --warn:#b45309;
+  --danger:#b3403a; --code-bg:#23272e; --border:#e5e0d8;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:18px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:.88rem}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.93rem}
+th{background:var(--accent-soft);text-align:left}
+th,td{border:1px solid var(--border);padding:8px 12px;vertical-align:top}
+.callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+.callout.tip{border-color:var(--ok);background:#edf6f0}
+.callout.trap{border-color:var(--danger);background:#faeeed}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:600;margin-right:6px}
+details.flash{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin:10px 0}
+details.flash summary{cursor:pointer;font-weight:600}
+details.flash div{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:var(--ink)}
+
+/* Header */
+header{background:#23272e;color:#fff;padding:20px 0}
+.header-inner{max-width:880px;margin:0 auto;padding:0 20px}
+.header-inner h1{margin:0 0 4px;font-size:1rem;font-weight:400;opacity:.7}
+.header-inner h2{margin:0 0 10px;font-size:1.35rem;font-weight:700}
+.header-inner h2 span{color:var(--accent)}
+.header-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tag{display:inline-block;border-radius:999px;padding:2px 12px;font-size:.78rem;font-weight:600}
+.tag-time{background:#3a3f4a;color:#cdd0d8}
+.tag-domain{background:var(--accent-soft);color:var(--accent)}
+
+/* Progress strip */
+.progress-strip{display:flex;gap:4px;margin:18px 0}
+.progress-strip .seg{flex:1;height:8px;border-radius:4px;background:var(--border)}
+.progress-strip .seg.done{background:var(--accent)}
+.progress-strip .seg.current{background:var(--warn)}
+
+/* Objectives */
+.objectives ul{margin:8px 0;padding-left:20px}
+.objectives li{margin:5px 0}
+
+/* Key facts box */
+.keyfacts{background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:16px 20px;margin:18px 0}
+.keyfacts h3{margin:0 0 10px;color:var(--accent)}
+.keyfacts ul{margin:0;padding-left:20px}
+.keyfacts li{margin:4px 0;font-size:.93rem}
+
+/* Quiz */
+.quiz-section{margin-top:30px}
+fieldset.q{border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:14px 0;background:var(--surface)}
+fieldset.q legend{font-weight:600;font-size:.97rem;padding:0 6px}
+fieldset.q label{display:block;margin:6px 0;cursor:pointer;font-size:.94rem}
+fieldset.q input[type=radio]{margin-right:8px}
+.expl{display:none;margin-top:10px;padding:10px 14px;background:#f0f4ff;border-radius:8px;font-size:.9rem;border-left:3px solid #5b7fcf}
+.expl.shown{display:block}
+fieldset.q.correct{border-color:var(--ok);background:#f0faf4}
+fieldset.q.wrong{border-color:var(--danger);background:#fdf2f2}
+#quiz-result{margin-top:16px;font-size:1.05rem;font-weight:600}
+.check-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:1rem;cursor:pointer;margin-top:10px}
+.check-btn:hover{opacity:.9}
+
+/* Dialogue boxes */
+.dialogue{background:#f4f6fb;border:1px solid #cdd3e0;border-radius:10px;padding:14px 18px;margin:12px 0;font-size:.92rem}
+.dialogue .line{margin:6px 0}
+.dialogue .label{font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;margin-right:6px}
+.dialogue .label.agent{color:var(--ok)}
+.dialogue .label.customer{color:#5b7fcf}
+.dialogue .label.note{color:var(--warn)}
+.dialogue .note-text{font-style:italic;color:var(--warn)}
+
+/* Flow diagrams */
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.flow-box{background:var(--accent-soft);border:1px solid var(--accent);border-radius:8px;padding:8px 14px;font-size:.88rem;font-weight:600;text-align:center}
+.flow-box.alt{background:#edf6f0;border-color:var(--ok);color:var(--ok)}
+.flow-box.warn{background:#fff9ed;border-color:var(--warn);color:var(--warn)}
+.flow-arrow{font-size:1.2rem;color:var(--muted)}
+
+/* Footer */
+footer{background:#23272e;color:#adb1bb;padding:18px 0;margin-top:40px}
+.footer-inner{max-width:880px;margin:0 auto;padding:0 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.footer-inner a{color:#d0a890;text-decoration:none;font-weight:600}
+.footer-inner a:hover{text-decoration:underline}
+
+/* Section headings */
+h2{font-size:1.2rem;margin-top:32px;margin-bottom:6px;border-bottom:2px solid var(--accent-soft);padding-bottom:6px}
+h3{font-size:1rem;margin-top:20px;margin-bottom:4px;color:#374151}
+
+/* Confidence routing diagram */
+.routing-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.routing-cell{border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.9rem}
+.routing-cell.automate{border-color:var(--ok);background:#edf6f0}
+.routing-cell.human{border-color:var(--warn);background:#fff9ed}
+.routing-cell h4{margin:0 0 6px;font-size:.88rem;text-transform:uppercase;letter-spacing:.04em}
+.routing-cell.automate h4{color:var(--ok)}
+.routing-cell.human h4{color:var(--warn)}
+
+ol li{margin:6px 0}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="header-inner">
+    <h1>Claude Certified Architect – Foundations</h1>
+    <h2><span>Day 8</span> of 10 — Reliability: Escalation, Context Management &amp; Provenance</h2>
+    <div class="header-tags">
+      <span class="tag tag-time">~2.5 h</span>
+      <span class="tag tag-domain">Domain 5 · 15%</span>
+      <span class="tag tag-domain">Domain 1 · 27%</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===== PROGRESS STRIP ===== -->
+  <div class="progress-strip">
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg done"></div>
+    <div class="seg current"></div>
+    <div class="seg"></div>
+    <div class="seg"></div>
+  </div>
+
+  <!-- ===== LEARNING OBJECTIVES ===== -->
+  <div class="card objectives">
+    <h2 style="margin-top:0;border:none">Learning Objectives</h2>
+    <ul>
+      <li>Decide when a trigger is a valid escalation signal vs an unreliable proxy — and explain why each category fails or succeeds.</li>
+      <li>Apply the correct escalation pattern (immediate, attempt-then-escalate, nuanced, policy-gap) given a customer dialogue.</li>
+      <li>Construct a complete, self-contained structured handoff JSON that gives a human operator everything needed without the transcript.</li>
+      <li>Diagnose context-degradation symptoms and select the right mitigation: CASE FACTS block, tool-output trimming, position-aware ordering, scratchpad, or subagent delegation.</li>
+      <li>Design a confidence calibration pipeline with stratified sampling and explain why aggregate accuracy is insufficient.</li>
+      <li>Preserve claim→source provenance through multi-source synthesis, handle conflicting statistics correctly, and render output by content type.</li>
+    </ul>
+  </div>
+
+  <!-- ===== SECTION 1: ESCALATION TRIGGERS ===== -->
+  <div class="card">
+    <h2>1. Escalation Triggers — Valid vs Unreliable</h2>
+    <p>This is the highest-yield topic in Domain 5. The exam tests whether you can identify what <em>reliably</em> signals the need for a human vs what only <em>feels</em> like it should.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:50%">VALID Trigger</th>
+          <th style="width:50%">Why it is reliable</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Explicit request for a human</strong> — "get me a manager", "I want to speak to someone"</td>
+          <td>The customer has unambiguously invoked their right to a human. <em>No investigation, no attempt to resolve first</em> — escalate immediately.</td>
+        </tr>
+        <tr>
+          <td><strong>Policy gap / policy silence</strong> — request falls outside documented policy (e.g., competitor price matching when policy covers own-site adjustments only)</td>
+          <td>The agent cannot fabricate a policy rule. Guessing exposes the business to liability. Escalation is the only safe action.</td>
+        </tr>
+        <tr>
+          <td><strong>No progress after reasonable attempts</strong> — the agent has tried the available resolution paths and none have satisfied the customer</td>
+          <td>Continued agent loops waste time and erode trust. A human brings new authority.</td>
+        </tr>
+        <tr>
+          <td><strong>Financial threshold exceeded</strong> — e.g., refund amount above $X</td>
+          <td>Enforced via a <em>hook</em>, not a prompt. Hooks are deterministic; prompts can be overridden by cleverly worded inputs.</td>
+        </tr>
+        <tr>
+          <td><strong>Multiple customer matches found</strong> — tool returns more than one result for the identifier provided</td>
+          <td>Ask for an additional identifier. Never guess which record is correct — the cost of the wrong choice (data leak, wrong account action) is too high.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:50%">UNRELIABLE Proxy</th>
+          <th style="width:50%">Why it fails</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Sentiment analysis</strong> — detect anger → escalate</td>
+          <td>Customer mood does not correlate with case complexity. An angry customer may have a trivial issue the agent can resolve; a calm customer may have a genuinely complex edge case. Mood ≠ complexity.</td>
+        </tr>
+        <tr>
+          <td><strong>Model self-rated confidence (1–10)</strong> — "rate your confidence and escalate if &lt; 6"</td>
+          <td>The model can be confidently wrong. Calibration is poor without labeled data. A self-rated "8" is not a reliable predictor of correct outcomes. <em>Confidently wrong is worse than uncertain.</em></td>
+        </tr>
+        <tr>
+          <td><strong>Trained classifier</strong> — build a separate ML model to predict when to escalate</td>
+          <td>Over-engineering. Requires labeled training data you likely don't have. A clear rule-based policy with few-shot examples in the system prompt outperforms a classifier and is far cheaper to maintain.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>EXAM TIP — financial threshold enforcement:</strong> The exam will try to make you choose "add a rule to the system prompt" for financial thresholds. The correct answer is always <em>hook</em>. Deterministic code (hook) beats probabilistic instruction (prompt) for any rule that must <em>never</em> be bypassed.
+    </div>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — sentiment = complexity:</strong> Questions often describe an angry customer and ask when to escalate. Anger alone is NOT a trigger. Watch for the specific phrase "I want to speak to a manager" — that is the actual trigger. A customer expressing frustration is not the same as a customer requesting a human.
+    </div>
+  </div>
+
+  <!-- ===== SECTION 2: ESCALATION PATTERNS ===== -->
+  <div class="card">
+    <h2>2. Escalation Patterns with Dialogues</h2>
+    <p>Four distinct patterns. Know which situation each one applies to — the exam presents dialogues and asks you to identify the correct agent behavior.</p>
+
+    <h3>Pattern A — Immediate Escalation</h3>
+    <p><strong>When:</strong> Customer explicitly asks for a human. No additional steps.</p>
+    <div class="dialogue">
+      <div class="line"><span class="label customer">Customer:</span> "I want to speak to a manager right now."</div>
+      <div class="line"><span class="label agent">Agent:</span> [calls <code>escalate_to_human()</code> immediately]</div>
+      <div class="line"><span class="label note">✗ Wrong:</span> <span class="note-text">"I understand your concern — let me try to resolve this for you first…"</span></div>
+    </div>
+
+    <h3>Pattern B — Attempt-Then-Escalate</h3>
+    <p><strong>When:</strong> Request is within agent scope but the customer is unsatisfied with the resolution offered.</p>
+    <div class="dialogue">
+      <div class="line"><span class="label customer">Customer:</span> "My refrigerator broke two days after purchase."</div>
+      <div class="line"><span class="label agent">Agent:</span> [checks order → offers warranty replacement]</div>
+      <div class="line"><span class="label customer">Customer:</span> "I don't want a replacement, I want a full refund."</div>
+      <div class="line"><span class="label agent">Agent:</span> [checks refund policy → if within scope, process; if not, escalate]</div>
+    </div>
+
+    <h3>Pattern C — Nuanced De-escalation (Acknowledge → Resolve → Escalate on Reiteration)</h3>
+    <p><strong>When:</strong> Customer expresses frustration or anger, but has <em>not</em> explicitly asked for a human. This is the most exam-tested pattern.</p>
+    <div class="dialogue">
+      <div class="line"><span class="label customer">Customer:</span> "This is outrageous — I'm extremely unhappy with the quality!"</div>
+      <div class="line"><span class="label agent">Agent:</span> [Step 1 — acknowledge emotion] "I completely understand your frustration, and I'm sorry you had this experience."</div>
+      <div class="line"><span class="label agent">Agent:</span> [Step 2 — offer concrete resolution] "I can arrange a replacement or process a full refund — which would you prefer?"</div>
+      <div class="line"><span class="label customer">Customer:</span> "No, I want to talk to a real person!"</div>
+      <div class="line"><span class="label agent">Agent:</span> [Step 3 — customer reiterates → escalate NOW]</div>
+    </div>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP:</strong> The first expression of dissatisfaction is NOT a human-escalation request. The correct sequence is: acknowledge → offer concrete resolution → escalate ONLY when the customer reiterates the desire for a human. Escalating on the first "I'm unhappy" is incorrect behavior.
+    </div>
+
+    <h3>Pattern D — Policy-Gap Escalation</h3>
+    <p><strong>When:</strong> The customer's request falls outside the agent's policy coverage — the agent has no authority to act.</p>
+    <div class="dialogue">
+      <div class="line"><span class="label customer">Customer:</span> "Competitor X has this item 30% cheaper — match their price."</div>
+      <div class="line"><span class="label note">Policy:</span> <span class="note-text">Price adjustments only apply to the company's own website listings.</span></div>
+      <div class="line"><span class="label agent">Agent:</span> [policy is silent on competitor matching → escalate; do NOT invent a rule or refuse without reason]</div>
+    </div>
+
+    <div class="callout tip">
+      <strong>EXAM TIP — sequencing:</strong> The exam may ask "what should the agent do FIRST." In Pattern C, the answer is always <em>acknowledge the emotion</em> before offering a resolution. In Pattern A, the answer is <em>escalate immediately</em> — never "first try to resolve."
+    </div>
+  </div>
+
+  <!-- ===== SECTION 3: STRUCTURED HANDOFF JSON ===== -->
+  <div class="card">
+    <h2>3. Structured Handoff — Why It Must Be Self-Contained</h2>
+    <p>When an agent escalates, it passes a JSON summary to the human operator. The critical design constraint: <strong>the human sees only this summary — never the full conversation transcript.</strong> Every piece of information needed to act must be in this object.</p>
+
+    <pre><code>{
+  "customer_id": "CUST-12345",           // ← unique identifier, never rely on name alone
+  "customer_name": "Ivan Petrov",
+  "issue_summary": "Refund request for a damaged item",  // ← one clear sentence
+  "order_id": "ORD-67890",
+  "root_cause": "Item arrived damaged; photos attached", // ← WHY the issue occurred
+  "actions_taken": [
+    "Verified customer via get_customer()",
+    "Confirmed order via lookup_order()",
+    "Offered standard replacement — customer declined, insists on refund"
+    // ← what was TRIED and what the outcome was
+  ],
+  "refund_amount": "$89.99",
+  "recommended_action": "Approve full refund",           // ← actionable recommendation
+  "escalation_reason": "Customer explicitly requested to speak with a manager"
+  // ← which trigger fired — links to policy
+}</code></pre>
+
+    <table>
+      <thead>
+        <tr><th>Field</th><th>Why it is required</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>root_cause</code></td><td>Human needs to understand the problem to decide, not just the symptom.</td></tr>
+        <tr><td><code>actions_taken</code></td><td>Prevents the human from repeating steps. Shows what was already offered.</td></tr>
+        <tr><td><code>recommended_action</code></td><td>Agent has the most recent context — its recommendation accelerates human decision.</td></tr>
+        <tr><td><code>escalation_reason</code></td><td>Explicit link to the trigger. Human knows immediately why they received this case.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — "attach the transcript":</strong> Sending the raw conversation transcript is NOT a substitute for a structured handoff. The human must read and extract information themselves — that defeats the purpose. The agent's job is to do that work before escalating.
+    </div>
+  </div>
+
+  <!-- ===== SECTION 4: CONFIDENCE CALIBRATION ===== -->
+  <div class="card">
+    <h2>4. Confidence Calibration &amp; Human Oversight</h2>
+    <p>For data extraction pipelines, the agent's output includes per-field confidence scores that route items to automation or human review.</p>
+
+    <h3>The calibration pipeline</h3>
+    <div class="flow">
+      <div class="flow-box">Raw extraction<br><small>per field + score</small></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Calibration<br><small>labeled validation set</small></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Threshold tuning<br><small>per doc type + field</small></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Routing decision</div>
+    </div>
+
+    <div class="routing-grid">
+      <div class="routing-cell automate">
+        <h4>Automate</h4>
+        <p>High confidence + stable accuracy on labeled set → automated processing pipeline</p>
+      </div>
+      <div class="routing-cell human">
+        <h4>Human Review</h4>
+        <p>Low confidence OR ambiguous source → route to human review queue</p>
+      </div>
+    </div>
+
+    <h3>Why aggregate accuracy is not enough</h3>
+    <p>This is a high-frequency exam trap. An aggregate metric can hide catastrophic failures in a segment.</p>
+
+    <table>
+      <thead>
+        <tr><th>Metric</th><th>What it hides</th><th>Correct approach</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>97% overall accuracy</td>
+          <td>May hide 40% error rate on invoice PDFs specifically</td>
+          <td>Segment by <em>document type</em> AND by <em>field</em></td>
+        </tr>
+        <tr>
+          <td>High-confidence batch only</td>
+          <td>New error patterns emerging in production go undetected</td>
+          <td>Stratified random sampling of <em>high-confidence</em> extractions</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>EXAM TIP — stratified sampling:</strong> The purpose of stratified random sampling on <em>high</em>-confidence extractions is specifically to detect new failure modes that the confidence score is not yet capturing. If you only audit low-confidence items, you are blind to model drift in the "safe" category.
+    </div>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — "our accuracy is 97%, so we can automate":</strong> Not enough information. You must validate accuracy segmented by document type and field. 97% overall with 40% error on one document type is not automation-safe.
+    </div>
+  </div>
+
+  <!-- ===== SECTION 5: CONTEXT MANAGEMENT PATTERNS ===== -->
+  <div class="card">
+    <h2>5. Context Management Patterns</h2>
+    <p>Context degrades over long sessions. The model starts referencing "typical patterns" instead of the specific facts from this conversation. Each pattern below solves a specific failure mode.</p>
+
+    <h3>Pattern 1 — CASE FACTS Block</h3>
+    <p><strong>Problem:</strong> "Details from 20 turns ago became vague" — numeric values, IDs, and dates get condensed into prose during summarization.<br>
+    <strong>Solution:</strong> Extract transactional facts into a structured block that is included in <em>every</em> prompt, regardless of how conversation history is compressed.</p>
+    <pre><code>=== CASE FACTS (updated whenever a new fact appears) ===
+Customer ID : CUST-12345
+Order ID    : ORD-67890
+Order Date  : 2025-01-15
+Order Amount: $89.99
+Issue       : Item arrived damaged
+Request     : Full refund
+Status      : Pending manager approval
+===</code></pre>
+    <div class="callout trap">
+      <strong>COMMON TRAP:</strong> "Write better summarization prompts" is the distractor. Better prompts are probabilistic — they might preserve facts. A CASE FACTS block is deterministic — it always does. Root cause &gt; workaround.
+    </div>
+
+    <h3>Pattern 2 — Trim Tool Outputs via PostToolUse Hook</h3>
+    <p><strong>Problem:</strong> <code>lookup_order</code> returns 40+ fields; only 5 are needed. The extra 35 consume context budget and add noise.<br>
+    <strong>Solution:</strong> PostToolUse hook reduces the result before it enters the context window.</p>
+    <pre><code># PostToolUse hook — fires after lookup_order, before result enters context
+@hook("PostToolUse", tool="lookup_order")
+def trim_order_fields(result):
+    return {
+        "order_id"       : result["order_id"],
+        "status"         : result["status"],
+        "total"          : result["total"],
+        "items"          : result["items"],
+        "return_eligible": result["return_eligible"]
+    }
+    # 35 fields discarded; 5 kept — same signal, 87% less context</code></pre>
+
+    <h3>Pattern 3 — Position-Aware Ordering</h3>
+    <p><strong>Problem:</strong> Lost-in-the-middle effect — models reliably attend to the start and end of long inputs but miss findings buried in the middle.<br>
+    <strong>Solution:</strong> Place key findings FIRST and action items LAST, with explicit section headers. Critical for 75K-token aggregations.</p>
+    <pre><code>[KEY FINDINGS — top of prompt]
+Found 3 critical vulnerabilities in auth.ts and database.ts.
+
+[DETAILED RESULTS — middle, accepts some attention loss]
+=== File: auth.ts ===  ... (verbose output) ...
+=== File: database.ts === ... (verbose output) ...
+
+[ACTION ITEMS — end of prompt]
+Priority: fix auth.ts vulnerabilities before merge.</code></pre>
+
+    <h3>Pattern 4 — Scratchpad Files</h3>
+    <p><strong>Problem:</strong> In long investigations, context degrades and the model loses track of findings made 30+ turns earlier.<br>
+    <strong>Solution:</strong> The agent writes a persistent scratchpad. When context degrades or a new session starts, the agent reads the scratchpad instead of re-running discovery.</p>
+    <pre><code># investigation-scratchpad.md
+## Key Findings
+- PaymentProcessor in src/payments/processor.ts extends BaseProcessor
+- refund() called from 3 places: OrderController, AdminPanel, CronJob
+- External PaymentGateway API rate limit: 100 req/min
+- Migration #47 added refund_reason (NOT NULL) — 2024-12-01</code></pre>
+
+    <h3>Pattern 5 — Subagent Delegation as Context Protection</h3>
+    <p><strong>Problem:</strong> Reading 15 files to trace dependencies would flood the main agent's context.<br>
+    <strong>Solution:</strong> Delegate the discovery task to a subagent. 15 files read by the subagent → 1 sentence returned to the main agent.</p>
+    <div class="dialogue">
+      <div class="line"><span class="label agent">Main agent:</span> "Investigate dependencies of the payments module."</div>
+      <div class="line"><span class="label note">Subagent (Explore):</span> <span class="note-text">[reads 15 files, traces imports — all within subagent's context]</span></div>
+      <div class="line"><span class="label agent">Subagent returns:</span> "Payments depends on AuthService, OrderModel, and the external PaymentGateway API."</div>
+      <div class="line"><span class="label note">Result:</span> <span class="note-text">Main agent keeps 1 line in context instead of 15 files.</span></div>
+    </div>
+    <p><strong>Constrained subagent context budgets:</strong> Pass minimal context (task + necessary data), require structured output (not raw data dumps), and restrict <code>allowedTools</code> — fewer tools means fewer distractions and lower context cost.</p>
+
+    <h3>Pattern 6 — Structured State Persistence for Crash Recovery</h3>
+    <p><strong>Problem:</strong> A multi-agent workflow crashes mid-run. On resume, which agents completed, which are in-progress?<br>
+    <strong>Solution:</strong> Each agent exports state to a known location; the coordinator reads a manifest on resume.</p>
+    <pre><code>// agent-state/manifest.json
+{
+  "web-search"  : "completed",
+  "doc-analysis": "in_progress",   // ← resume here
+  "synthesis"   : "not_started"
+}
+
+// agent-state/web-search-agent.json
+{
+  "status"          : "completed",
+  "queries_executed": ["AI music 2024", "AI music composition"],
+  "key_findings"    : [ ... ],
+  "gaps"            : ["music distribution", "music licensing"]
+}</code></pre>
+
+    <h3>Pattern 7 — Upstream Agents Return Structured Data, Not Verbose Content</h3>
+    <p><strong>Problem:</strong> An upstream agent returns 155K tokens of raw scraped content to the root agent.<br>
+    <strong>Solution:</strong> Require upstream agents to output structured summaries. The root-cause fix is at the <em>architecture level</em> (structured output contract), not by compressing the 155K blob downstream.</p>
+
+    <div class="callout tip">
+      <strong>EXAM TIP — root cause vs workaround:</strong> When asked to fix a context overflow caused by upstream agents returning verbose content, the correct answer is to change what the upstream agent returns (structured data), not to add downstream compression. The fix belongs at the source.
+    </div>
+  </div>
+
+  <!-- ===== SECTION 6: PROVENANCE ===== -->
+  <div class="card">
+    <h2>6. Preserving Provenance in Multi-Source Synthesis</h2>
+    <p>When agents aggregate findings from multiple sources, the "claim → source" link must survive every step of summarization. Without it, outputs become unverifiable.</p>
+
+    <h3>Claim → Source Mapping</h3>
+    <pre><code>// Bad — source lost during summarization
+"The AI music market is estimated at $3.2B."
+
+// Good — provenance preserved
+{
+  "claim"           : "The AI music market is estimated at $3.2B.",
+  "source_url"      : "https://example.com/report",
+  "source_name"     : "Global AI Music Report 2024",
+  "publication_date": "2024-06-15",
+  "confidence"      : 0.9
+}</code></pre>
+
+    <h3>Handling Conflicting Statistics</h3>
+    <p><strong>Rule: never pick one arbitrarily, never hide the conflict.</strong> Preserve both values with full attribution, annotate the conflict, and pass it to the coordinator for reconciliation.</p>
+    <pre><code>{
+  "claim": "Share of AI-generated music on streaming platforms",
+  "values": [
+    {
+      "value"      : "12%",
+      "source"     : "Spotify Annual Report 2024",
+      "date"       : "2024-03",
+      "methodology": "Automated audio classification"
+    },
+    {
+      "value"      : "8%",
+      "source"     : "Music Industry Association Survey",
+      "date"       : "2024-07",
+      "methodology": "Survey of 500 labels"
+    }
+  ],
+  "conflict_detected"  : true,
+  "possible_explanation": "Different methodology and time period"
+  // ← coordinator decides; subagent never resolves conflicts unilaterally
+}</code></pre>
+
+    <h3>Publication Dates Prevent False Contradictions</h3>
+    <table>
+      <thead>
+        <tr><th>Without dates</th><th>With dates</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>"Source A says 10%, Source B says 15% — contradiction detected."</td>
+          <td>"Source A (2023) says 10%, Source B (2024) says 15% — likely 5% growth over one year."</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Render by Content Type</h3>
+    <table>
+      <thead>
+        <tr><th>Content Type</th><th>Correct Format</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Financial data</td><td>Tables</td></tr>
+        <tr><td>News &amp; analysis</td><td>Prose</td></tr>
+        <tr><td>Technical findings</td><td>Structured lists</td></tr>
+        <tr><td>Time series / events</td><td>Chronological ordering</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout trap">
+      <strong>COMMON TRAP — "resolve the conflict and pick the higher-confidence source":</strong> A subagent must never resolve conflicting statistics unilaterally. It annotates the conflict and passes both values to the coordinator. The coordinator decides.
+    </div>
+  </div>
+
+  <!-- ===== KEY FACTS BOX ===== -->
+  <div class="keyfacts">
+    <h3>Key Facts — Memorize These</h3>
+    <ul>
+      <li>Explicit request for a human → escalate <strong>immediately</strong>, zero investigation.</li>
+      <li>Financial threshold enforcement → <strong>hook</strong> (deterministic), never a prompt rule.</li>
+      <li>Multiple customer matches → ask for another identifier; <strong>never guess</strong>.</li>
+      <li>Sentiment analysis and model self-rated confidence are <strong>unreliable</strong> escalation proxies.</li>
+      <li>Nuanced escalation sequence: acknowledge emotion → concrete resolution offer → escalate <strong>only on reiteration</strong>.</li>
+      <li>Handoff JSON must be <strong>self-contained</strong>: human never sees the transcript.</li>
+      <li>CASE FACTS block is included in <strong>every prompt</strong>, outside summarized history.</li>
+      <li>PostToolUse hook trims tool output <strong>before</strong> it enters the context window.</li>
+      <li>Lost-in-the-middle: place key findings <strong>first</strong>, action items <strong>last</strong>.</li>
+      <li>Subagent delegation: 15 files read → <strong>1 sentence</strong> returned to main agent.</li>
+      <li>Structured state + manifest enables <strong>crash recovery</strong> without re-running completed agents.</li>
+      <li>97% aggregate accuracy <strong>can hide 40%</strong> error rate on one document type — segment always.</li>
+      <li>Stratified sampling targets <strong>high-confidence</strong> extractions to catch model drift early.</li>
+      <li>Conflicting statistics: annotate both + methodology + dates; <strong>coordinator reconciles</strong>.</li>
+      <li>Publication dates turn apparent contradictions into <strong>growth trends</strong>.</li>
+    </ul>
+  </div>
+
+  <!-- ===== FLASHCARDS ===== -->
+  <div class="card">
+    <h2>Flashcards</h2>
+
+    <details class="flash">
+      <summary>A customer says "I want to talk to a manager." What should the agent do?</summary>
+      <div>Escalate immediately. Do not attempt to resolve the issue first. An explicit request for a human is an immediate escalation trigger — no investigation required. (Guide Ch. 9.1, 9.2)</div>
+    </details>
+
+    <details class="flash">
+      <summary>Why is sentiment analysis an unreliable escalation trigger?</summary>
+      <div>Customer mood does not correlate with case complexity. An angry customer may have a trivial issue; a calm customer may have an unsolvable one. Mood ≠ complexity. (Guide Ch. 9.1)</div>
+    </details>
+
+    <details class="flash">
+      <summary>Why is model self-rated confidence (1–10) unreliable for routing escalations?</summary>
+      <div>The model can be confidently wrong. Without calibration on labeled data, a self-rated "8" carries no reliable signal. Confidently wrong is a worse failure mode than uncertain. (Guide Ch. 9.1)</div>
+    </details>
+
+    <details class="flash">
+      <summary>Financial thresholds should be enforced via a prompt or a hook?</summary>
+      <div>Always a hook. Hooks are deterministic — they fire on every matching condition regardless of conversation content. Prompt-based rules are probabilistic and can be overridden by crafted inputs. (Guide Ch. 9.1)</div>
+    </details>
+
+    <details class="flash">
+      <summary>What is the correct sequence for nuanced de-escalation?</summary>
+      <div>1. Acknowledge the emotion. 2. Offer a concrete resolution. 3. Escalate only if the customer reiterates the desire for a human. The first expression of frustration is NOT a human request. (Guide Ch. 9.2)</div>
+    </details>
+
+    <details class="flash">
+      <summary>What are the required fields in a structured handoff JSON and why?</summary>
+      <div>customer_id, issue_summary, root_cause, actions_taken, recommended_action, escalation_reason. Required because the human operator sees only this summary — never the transcript. The handoff must be self-contained. (Guide Ch. 9.3)</div>
+    </details>
+
+    <details class="flash">
+      <summary>What is a CASE FACTS block and when is it included?</summary>
+      <div>A structured block containing transactional facts (IDs, amounts, dates, current status) that is included in EVERY prompt, outside the summarized conversation history. It prevents critical facts from being lost during summarization. (Guide Ch. 11.1)</div>
+    </details>
+
+    <details class="flash">
+      <summary>What is a PostToolUse hook used for in context management?</summary>
+      <div>It trims verbose tool output before the result enters the context window. Example: lookup_order returns 40 fields → hook reduces to 5 relevant fields, conserving context budget and reducing noise. (Guide Ch. 11.2)</div>
+    </details>
+
+    <details class="flash">
+      <summary>What is the lost-in-the-middle effect and how do you mitigate it?</summary>
+      <div>Models reliably attend to the start and end of long inputs but may miss content in the middle. Mitigation: place key findings FIRST and action items LAST, with explicit section headers. (Guide Ch. 11.3)</div>
+    </details>
+
+    <details class="flash">
+      <summary>When does a scratchpad file provide value over a better summarization prompt?</summary>
+      <div>Always, in long investigations. Summarization prompts are probabilistic — they might preserve facts. A scratchpad is deterministic — the agent reads exact findings when needed. Also persists across context boundaries and new sessions. (Guide Ch. 11.4)</div>
+    </details>
+
+    <details class="flash">
+      <summary>What does "97% aggregate accuracy" hide, and what is the fix?</summary>
+      <div>It can hide a 40% error rate on a specific document type or field. The fix: analyze accuracy segmented by document type AND by field, not only as a single aggregate. (Guide Ch. 9.4, Domain 5.5)</div>
+    </details>
+
+    <details class="flash">
+      <summary>Why do you sample high-confidence extractions, not just low-confidence ones?</summary>
+      <div>To detect new error patterns that the confidence score is not yet capturing (model drift). If you only audit low-confidence items, you are blind to failures in the category you already "trust." (Guide Ch. 9.4)</div>
+    </details>
+
+    <details class="flash">
+      <summary>Two sources give different market share figures. What should the subagent do?</summary>
+      <div>Preserve BOTH values with attribution (source name, date, methodology), set conflict_detected: true, add a possible explanation, and pass the conflict to the coordinator. The subagent never picks one arbitrarily. (Guide Ch. 12.2)</div>
+    </details>
+
+    <details class="flash">
+      <summary>Source A (2023): 10%. Source B (2024): 15%. Is this a contradiction?</summary>
+      <div>No — it is a likely growth trend of 5% over one year. Without dates, temporal differences look like contradictions. Publication dates are required for correct interpretation. (Guide Ch. 12.3)</div>
+    </details>
+
+    <details class="flash">
+      <summary>An upstream agent returns 155K tokens to the root agent. What is the root-cause fix?</summary>
+      <div>Change what the upstream agent returns — require structured output (summaries, key facts) instead of verbose raw content. The fix belongs at the architecture level, not in downstream compression. (Guide Ch. 11.5)</div>
+    </details>
+
+    <details class="flash">
+      <summary>What is the purpose of a manifest.json in a multi-agent crash-recovery design?</summary>
+      <div>The coordinator reads the manifest on resume to know which agents completed, which are in-progress, and which have not started — enabling targeted restart without re-running completed work. (Guide Ch. 11.6)</div>
+    </details>
+
+  </div>
+
+  <!-- ===== SELF-QUIZ ===== -->
+  <div class="card quiz-section">
+    <h2>Self-Quiz — 8 Questions</h2>
+    <p>Select the best answer for each question, then click <strong>Check answers</strong>.</p>
+
+    <!-- Q1 -->
+    <fieldset class="q" data-answer="b">
+      <legend>Q1. A customer writes: "I've been trying to get this resolved for 20 minutes and I'm furious!" The agent has not yet offered a solution. What should the agent do FIRST?</legend>
+      <label><input type="radio" name="q1" value="a"> A. Escalate immediately — the customer is expressing extreme frustration.</label>
+      <label><input type="radio" name="q1" value="b"> B. Acknowledge the emotion, then offer a concrete resolution.</label>
+      <label><input type="radio" name="q1" value="c"> C. Run sentiment analysis to determine whether this warrants escalation.</label>
+      <label><input type="radio" name="q1" value="d"> D. Ask the customer to rate the severity of their issue on a scale of 1–10.</label>
+      <div class="expl">
+        <strong>B is correct.</strong> Frustration is not a human-escalation request. The nuanced pattern requires: (1) acknowledge emotion first, (2) offer concrete resolution. Only escalate if the customer reiterates a desire for a human after the offer.<br>
+        <strong>A</strong> is wrong — escalation on first frustration expression is premature.<br>
+        <strong>C</strong> is wrong — sentiment analysis is an unreliable proxy for escalation need.<br>
+        <strong>D</strong> is wrong — asking the customer to self-rate adds friction and provides no reliable signal.
+      </div>
+    </fieldset>
+
+    <!-- Q2 -->
+    <fieldset class="q" data-answer="d">
+      <legend>Q2. A customer asks: "Get me a supervisor — I'm done talking to a bot." The agent has not yet investigated the issue. What is the correct behavior?</legend>
+      <label><input type="radio" name="q2" value="a"> A. Attempt to resolve the issue first, then escalate if unsuccessful.</label>
+      <label><input type="radio" name="q2" value="b"> B. Acknowledge the request, then ask one clarifying question to improve the handoff.</label>
+      <label><input type="radio" name="q2" value="c"> C. Confirm the customer wants escalation before proceeding.</label>
+      <label><input type="radio" name="q2" value="d"> D. Escalate immediately without any attempt to resolve first.</label>
+      <div class="expl">
+        <strong>D is correct.</strong> An explicit request for a human is an immediate trigger. No investigation, no clarifying questions, no confirmation — escalate now.<br>
+        <strong>A</strong> is wrong — attempt-then-escalate applies when the customer has NOT explicitly asked for a human.<br>
+        <strong>B</strong> is wrong — asking a clarifying question delays an explicit request.<br>
+        <strong>C</strong> is wrong — the customer already confirmed it; making them repeat themselves is poor UX and incorrect behavior.
+      </div>
+    </fieldset>
+
+    <!-- Q3 -->
+    <fieldset class="q" data-answer="c">
+      <legend>Q3. An agent processes refunds up to $50 automatically. Refunds above $50 must be escalated. Where should this threshold be enforced?</legend>
+      <label><input type="radio" name="q3" value="a"> A. In the system prompt: "Always escalate refunds above $50."</label>
+      <label><input type="radio" name="q3" value="b"> B. In the model's few-shot examples demonstrating the escalation behavior.</label>
+      <label><input type="radio" name="q3" value="c"> C. In a hook that intercepts the refund tool call and checks the amount.</label>
+      <label><input type="radio" name="q3" value="d"> D. In a trained classifier that predicts whether the refund should be escalated.</label>
+      <div class="expl">
+        <strong>C is correct.</strong> Financial thresholds are enforced via hooks (deterministic code), not prompts (probabilistic). A hook fires on every matching condition regardless of conversation content and cannot be bypassed by a clever input.<br>
+        <strong>A and B</strong> are wrong — prompt-based rules are probabilistic; they can be overridden or ignored.<br>
+        <strong>D</strong> is wrong — a classifier is over-engineering; it requires training data and is still probabilistic.
+      </div>
+    </fieldset>
+
+    <!-- Q4 -->
+    <fieldset class="q" data-answer="a">
+      <legend>Q4. When a tool returns 40 fields but the agent only needs 5, what is the BEST mitigation for context waste?</legend>
+      <label><input type="radio" name="q4" value="a"> A. A PostToolUse hook that trims the result to the 5 relevant fields before it enters context.</label>
+      <label><input type="radio" name="q4" value="b"> B. A summarization prompt that asks the model to compress the 40-field output.</label>
+      <label><input type="radio" name="q4" value="c"> C. A CASE FACTS block that extracts the 5 fields for reference.</label>
+      <label><input type="radio" name="q4" value="d"> D. Subagent delegation to process the 40-field output separately.</label>
+      <div class="expl">
+        <strong>A is correct.</strong> A PostToolUse hook trims the output deterministically before it enters the context window — the 35 unnecessary fields never consume context budget.<br>
+        <strong>B</strong> is wrong — a summarization prompt is probabilistic and also consumes context to process the full 40 fields first.<br>
+        <strong>C</strong> is partially useful but doesn't prevent the 40 fields from entering context in the first place.<br>
+        <strong>D</strong> is over-engineering for a simple field-reduction problem.
+      </div>
+    </fieldset>
+
+    <!-- Q5 -->
+    <fieldset class="q" data-answer="b">
+      <legend>Q5. A data extraction system reports 97% overall accuracy. The team wants to automate all high-confidence extractions. What is the critical step before proceeding?</legend>
+      <label><input type="radio" name="q5" value="a"> A. Raise the confidence threshold from 0.8 to 0.95 to ensure only the most reliable extractions are automated.</label>
+      <label><input type="radio" name="q5" value="b"> B. Analyze accuracy segmented by document type and by field, not just overall.</label>
+      <label><input type="radio" name="q5" value="c"> C. Run a stratified random sample of low-confidence extractions to verify the threshold is calibrated.</label>
+      <label><input type="radio" name="q5" value="d"> D. Deploy the automation and monitor aggregate accuracy weekly.</label>
+      <div class="expl">
+        <strong>B is correct.</strong> Aggregate accuracy can hide a 40% error rate on a specific document type. Segmenting by document type AND field is required before automating.<br>
+        <strong>A</strong> is wrong — raising the threshold helps but doesn't reveal hidden segment failures.<br>
+        <strong>C</strong> is wrong — stratified sampling targets HIGH-confidence extractions, not low-confidence ones, to detect drift in the "trusted" category.<br>
+        <strong>D</strong> is wrong — deploying before segmented validation can automate systematic errors at scale.
+      </div>
+    </fieldset>
+
+    <!-- Q6 -->
+    <fieldset class="q" data-answer="d">
+      <legend>Q6. The agent has escalated a case. The human operator will not have access to the conversation transcript. Which element of the handoff JSON is MOST critical to include?</legend>
+      <label><input type="radio" name="q6" value="a"> A. The customer's sentiment score at the time of escalation.</label>
+      <label><input type="radio" name="q6" value="b"> B. A link to the full transcript stored in the CRM.</label>
+      <label><input type="radio" name="q6" value="c"> C. The model's confidence score for the recommended action.</label>
+      <label><input type="radio" name="q6" value="d"> D. The actions already taken and their outcomes, so the human does not repeat them.</label>
+      <div class="expl">
+        <strong>D is correct.</strong> The human acts only on the handoff JSON. Knowing what was already tried (and failed) prevents repetition and accelerates resolution.<br>
+        <strong>A</strong> is wrong — sentiment score is not actionable context for the human.<br>
+        <strong>B</strong> is wrong — requiring the human to open a CRM link defeats the purpose of a self-contained handoff.<br>
+        <strong>C</strong> is wrong — the model's internal confidence is not relevant to human decision-making.
+      </div>
+    </fieldset>
+
+    <!-- Q7 -->
+    <fieldset class="q" data-answer="c">
+      <legend>Q7. Two research subagents return different figures for the same metric: Source A reports 10% (2023), Source B reports 15% (2024). The synthesis agent should:</legend>
+      <label><input type="radio" name="q7" value="a"> A. Use Source B because it is more recent and therefore more authoritative.</label>
+      <label><input type="radio" name="q7" value="b"> B. Average the two values (12.5%) to produce a balanced estimate.</label>
+      <label><input type="radio" name="q7" value="c"> C. Preserve both values with their dates and attribution, annotate that temporal growth likely explains the difference, and pass both to the coordinator.</label>
+      <label><input type="radio" name="q7" value="d"> D. Flag the conflict and request new data from a third source before continuing.</label>
+      <div class="expl">
+        <strong>C is correct.</strong> Include publication dates — the 10%→15% difference from 2023 to 2024 is likely growth, not a contradiction. The subagent annotates this, preserves both values, and passes them to the coordinator for final judgment.<br>
+        <strong>A</strong> is wrong — recency alone doesn't invalidate the earlier figure; the subagent must not choose unilaterally.<br>
+        <strong>B</strong> is wrong — averaging destroys both the source data and any temporal interpretation.<br>
+        <strong>D</strong> is wrong — stalling the workflow for a third source is not required when a temporal explanation is available.
+      </div>
+    </fieldset>
+
+    <!-- Q8 -->
+    <fieldset class="q" data-answer="a">
+      <legend>Q8. During a long codebase investigation, the main agent starts producing answers that reference "typical patterns" instead of the specific classes found earlier. What is the most effective remedy?</legend>
+      <label><input type="radio" name="q8" value="a"> A. Have the agent write key findings to a scratchpad file and reference it when context degrades.</label>
+      <label><input type="radio" name="q8" value="b"> B. Add a longer, more detailed system prompt to reinforce the specific classes found.</label>
+      <label><input type="radio" name="q8" value="c"> C. Increase the model's temperature so it generates more specific outputs.</label>
+      <label><input type="radio" name="q8" value="d"> D. Run the discovery phase again from the beginning in a fresh context window.</label>
+      <div class="expl">
+        <strong>A is correct.</strong> A scratchpad file persists exact findings across context boundaries. The agent reads it when context degrades — no re-discovery needed. This is the designed remedy for context degradation in long sessions.<br>
+        <strong>B</strong> is wrong — a longer system prompt consumes more context, making the degradation worse.<br>
+        <strong>C</strong> is wrong — temperature affects randomness/creativity, not context retention.<br>
+        <strong>D</strong> is wrong — re-running discovery is wasteful if the findings were already correct; scratchpad avoids this entirely.
+      </div>
+    </fieldset>
+
+    <button class="check-btn" onclick="checkQuiz()">Check answers</button>
+    <div id="quiz-result"></div>
+  </div>
+
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div class="footer-inner">
+    <a href="day-07.html">← Day 7</a>
+    <span>Day 8 of 10</span>
+    <a href="day-09.html">Day 9 →</a>
+  </div>
+</footer>
+
+<script>
+function checkQuiz() {
+  var questions = document.querySelectorAll('fieldset.q');
+  var score = 0;
+  questions.forEach(function(q) {
+    var correct = q.getAttribute('data-answer');
+    var selected = q.querySelector('input[type=radio]:checked');
+    var expl = q.querySelector('.expl');
+    expl.classList.add('shown');
+    if (selected && selected.value === correct) {
+      q.classList.add('correct');
+      q.classList.remove('wrong');
+      score++;
+    } else {
+      q.classList.add('wrong');
+      q.classList.remove('correct');
+    }
+  });
+  var total = questions.length;
+  var pct = Math.round(score / total * 100);
+  var verdict = pct >= 80
+    ? '✓ Exam-ready for this topic.'
+    : 'Keep reviewing — focus on the COMMON TRAP callouts.';
+  document.getElementById('quiz-result').textContent =
+    'Score: ' + score + ' / ' + total + ' (' + pct + '%) — ' + verdict;
+}
+</script>
+
+</body>
+</html>
