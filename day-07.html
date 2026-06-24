@@ -110,6 +110,7 @@ html.dark [style*="background:#e"],html.dark [style*="background:#f"],html.dark 
 .dm-toggle{position:fixed;bottom:18px;right:18px;z-index:999;width:44px;height:44px;
   border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);
   font-size:1.15rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);line-height:1}
+.dm-home{position:fixed;bottom:18px;right:72px;z-index:999;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:1.15rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);line-height:44px;text-align:center;text-decoration:none}
 </style>
 <script>(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
 if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');})();</script>
@@ -777,5 +778,8 @@ function ic(){b.textContent=document.documentElement.classList.contains('dark')?
 ic();b.onclick=function(){var d=document.documentElement.classList.toggle('dark');
 try{localStorage.setItem('theme',d?'dark':'light')}catch(e){}ic()};
 document.body.appendChild(b);})();</script>
+<script>(function(){var a=document.createElement('a');a.className='dm-home';a.href='index.html';
+a.title='All days (home)';a.setAttribute('aria-label','Back to index');a.textContent='\uD83C\uDFE0';
+document.body.appendChild(a);})();</script>
 </body>
 </html>
