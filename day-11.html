@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 11 — Remediation: Conversational AI Patterns &amp; Missed Concepts | Claude Certified Architect</title>
+<style>
+:root{
+  --bg:#f7f5f2; --surface:#ffffff; --ink:#1f2430; --muted:#6b7280;
+  --accent:#c15f3c; --accent-soft:#f6e3da; --ok:#2e7d52; --warn:#b45309;
+  --danger:#b3403a; --code-bg:#23272e; --border:#e5e0d8;
+}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;margin:0}
+.wrap{max-width:880px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin:18px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:#f0ece5;color:var(--ink);border-radius:4px;padding:1px 5px;font-size:.88rem}
+pre{background:var(--code-bg);color:#e6e6e6;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:.88rem;line-height:1.5}
+pre code{background:none;color:inherit;padding:0;border-radius:0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:.93rem}
+th{background:var(--accent-soft);text-align:left}
+th,td{border:1px solid var(--border);padding:8px 12px;vertical-align:top}
+.callout{border-left:4px solid;border-radius:8px;padding:12px 16px;margin:14px 0}
+.callout.tip{border-color:var(--ok);background:#edf6f0}
+.callout.trap{border-color:var(--danger);background:#faeeed}
+.callout strong{display:block;margin-bottom:4px;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase}
+.badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+  border-radius:999px;padding:2px 12px;font-size:.8rem;font-weight:600;margin-right:6px}
+.badge.domain{background:#e8f0fd;color:#2d5fa6}
+details.flash{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;margin:10px 0}
+details.flash summary{cursor:pointer;font-weight:600;list-style:none}
+details.flash summary::before{content:"▶ ";color:var(--accent);font-size:.75rem}
+details.flash[open] summary::before{content:"▼ "}
+details.flash > div{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:var(--ink)}
+
+/* Header */
+.header{background:#23272e;color:#fff;padding:20px 0}
+.header .wrap{padding-top:0;padding-bottom:0}
+.header-top{font-size:.82rem;color:#aaa;margin-bottom:4px}
+.header-title{font-size:1.35rem;font-weight:700;margin:0 0 10px}
+.header-title span{color:var(--accent)}
+.header-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.time-badge{background:#383e4a;color:#e0d8cc;border-radius:999px;padding:3px 12px;font-size:.8rem}
+
+/* Progress strip */
+.progress-strip{display:flex;gap:4px;margin:20px 0 28px}
+.seg{flex:1;height:7px;border-radius:4px;background:var(--border)}
+.seg.done{background:var(--accent)}
+.seg.current{background:var(--warn)}
+
+/* Remediation note + closing banner */
+.remediation-note{background:var(--accent-soft);border:1px solid var(--accent);border-radius:10px;padding:14px 18px;margin:0 0 20px;font-size:.92rem}
+.remediation-note strong{display:block;margin-bottom:4px;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.closing-banner{background:#23272e;color:#fff;border-radius:12px;padding:20px 24px;margin:34px 0;text-align:center;font-size:1.05rem;font-weight:600}
+.closing-banner span{color:var(--accent)}
+
+/* Section headings */
+h2{font-size:1.18rem;font-weight:700;margin:32px 0 8px;color:var(--ink);border-bottom:2px solid var(--accent-soft);padding-bottom:6px}
+h3{font-size:1rem;font-weight:700;margin:20px 0 6px;color:var(--ink)}
+.part-lead{color:var(--muted);font-size:.92rem;margin:2px 0 18px}
+
+/* Objectives */
+.objectives ul{margin:0;padding-left:22px}
+.objectives li{margin:6px 0;font-size:.96rem}
+
+/* Key facts */
+.keyfacts{background:var(--code-bg);color:#e6e6e6;border-radius:12px;padding:18px 22px;margin:18px 0}
+.keyfacts ul{margin:0;padding-left:20px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;line-height:1.85}
+.keyfacts li span{color:#f0c080}
+
+/* Payload growth diagram */
+.payload-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem}
+.payload-row .lbl{width:130px;flex-shrink:0;color:var(--muted)}
+.payload-bar{height:16px;border-radius:4px;background:var(--accent)}
+.payload-row .tok{color:var(--muted);white-space:nowrap}
+
+/* Flow diagram (reused pattern) */
+.flow{display:flex;align-items:center;gap:0;margin:16px 0;flex-wrap:wrap}
+.flow-box{border-radius:8px;padding:10px 16px;font-size:.88rem;font-weight:600}
+.flow-arrow{padding:0 10px;font-size:1.3rem;color:var(--accent)}
+.flow-note{font-weight:400;font-size:.8rem;display:block;margin-top:2px}
+
+/* Drill cards */
+.drill-card{border-left:4px solid var(--accent);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:14px 0}
+.drill-card h4{margin:0 0 4px;font-size:.95rem}
+.drill-card .trigger{color:var(--accent);font-style:italic}
+
+/* Quiz */
+fieldset.q{border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:14px 0;background:var(--surface)}
+fieldset.q legend{font-weight:600;font-size:.95rem;padding:0 8px;color:var(--ink)}
+.q label{display:block;margin:7px 0;cursor:pointer;font-size:.93rem}
+.q label:hover{color:var(--accent)}
+.expl{display:none;margin-top:12px;padding:10px 14px;border-radius:8px;background:#f4f1ed;font-size:.88rem;line-height:1.5}
+.expl .correct-lbl{color:var(--ok);font-weight:700}
+.expl .distractor{color:var(--muted);margin-top:4px}
+fieldset.q.correct{border-color:var(--ok);background:#f0faf4}
+fieldset.q.wrong{border-color:var(--danger);background:#fdf2f2}
+#check-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 28px;
+  font-size:1rem;font-weight:600;cursor:pointer;margin-top:8px}
+#check-btn:hover{background:#a84e2d}
+#score-box{margin-top:16px;font-size:1.05rem;font-weight:700}
+
+/* Footer nav */
+.footer-nav{display:flex;justify-content:space-between;align-items:center;
+  border-top:1px solid var(--border);padding-top:20px;margin-top:40px;font-size:.9rem}
+.footer-nav a{color:var(--accent);text-decoration:none;font-weight:600}
+.footer-nav a:hover{text-decoration:underline}
+.footer-center{color:var(--muted);font-size:.85rem}
+
+/* Decision matrix pill */
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;margin:0 2px}
+.pill.green{background:#dcf5e7;color:#1a6635}
+.pill.red{background:#fce8e8;color:#8b1a1a}
+.pill.yellow{background:#fff6db;color:#7a5200}
+</style>
+<style id="dm-css">
+html.dark{
+  --bg:#15171c; --surface:#1e222a; --ink:#e7e5e1; --muted:#9aa1ad;
+  --accent:#e08a64; --accent-soft:#3a2b21; --ok:#62b88c; --warn:#d9a04a;
+  --danger:#de7e77; --code-bg:#12141a; --border:#333947;
+  color-scheme:dark;
+}
+html.dark .callout.tip{background:#1d2b23}
+html.dark .callout.trap{background:#2d1f1e}
+html.dark .q.correct,html.dark fieldset.correct{background:#1d2b23}
+html.dark .q.wrong,html.dark .q.incorrect,html.dark fieldset.wrong{background:#2d1f1e}
+html.dark .q .expl{background:#1f2433}
+html.dark .sr-critical,html.dark .routing-cell.human{background:#33291a}
+html.dark .routing-cell.automate{background:#1d2b23}
+html.dark .ps{background:#2a2f3a}
+html.dark svg{background:#f6f3ee;border-radius:10px}
+html.dark [style*="background:#e"],html.dark [style*="background:#f"],html.dark [style*="background:#d"]{background:#262b34!important;color:var(--ink)!important}
+html.dark code{background:#2a2f3a;color:#e7e5e1}
+html.dark pre code{background:none;color:inherit}
+.dm-toggle{position:fixed;bottom:18px;right:18px;z-index:999;width:44px;height:44px;
+  border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);
+  font-size:1.15rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);line-height:1}
+.dm-home{position:fixed;bottom:18px;right:72px;z-index:999;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:1.15rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);line-height:44px;text-align:center;text-decoration:none}
+</style>
+<script>(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');})();</script>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="wrap">
+    <div class="header-top">Claude Certified Architect – Foundations</div>
+    <div class="header-title"><span>Day 11</span> — Remediation: Conversational AI Patterns &amp; Missed Concepts</div>
+    <div class="header-meta">
+      <span class="time-badge">⏱ ~2.5 h</span>
+      <span class="badge domain">Scenario 7 deep-dive</span>
+      <span class="badge domain">Weak-spot drills</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- PROGRESS STRIP -->
+  <div class="progress-strip" title="Progress through the study plan">
+    <div class="seg done" title="Day 1"></div>
+    <div class="seg done" title="Day 2"></div>
+    <div class="seg done" title="Day 3"></div>
+    <div class="seg done" title="Day 4"></div>
+    <div class="seg done" title="Day 5"></div>
+    <div class="seg done" title="Day 6"></div>
+    <div class="seg done" title="Day 7"></div>
+    <div class="seg done" title="Day 8"></div>
+    <div class="seg done" title="Day 9"></div>
+    <div class="seg done" title="Day 10"></div>
+    <div class="seg done" title="Day 11 — bonus remediation day"></div>
+  </div>
+
+  <!-- HEADER NOTE -->
+  <div class="remediation-note">
+    <strong>Why this day exists</strong>
+    Built from your mock-exam results: 80% on official scenarios, 37.5% on Conversational AI — this day closes that gap.
+  </div>
+
+  <!-- LEARNING OBJECTIVES -->
+  <div class="card objectives">
+    <h2 style="margin-top:0;border:none;padding:0">Learning Objectives</h2>
+    <ul>
+      <li>Explain why Claude's statelessness makes cost and latency scale with conversation length, and name the distractor smells ("session_id," "Claude learns over time," "needs a vector database") that flag a wrong answer.</li>
+      <li>Select the correct context-retention strategy — structured extraction, verbatim recent window, summarization, or semantic retrieval — for a given conversation-scale scenario.</li>
+      <li>Diagnose instruction drift and choose between replacing rules with few-shot examples and injecting user-role reminders, based on whether the root cause is abstract-rule overload or gradual dilution.</li>
+      <li>Apply response prefilling to shape how an answer opens, and state the current Anthropic-docs caveat about prefill's support across model generations.</li>
+      <li>Decide when to inject a real-time event into the next user message rather than editing the system prompt or forcing a tool call.</li>
+      <li>Draw the line between "assume and state" and "surface and ask" for ambiguous requests and contradictory user preferences.</li>
+      <li>Re-drill six previously missed Claude Code configuration and agent-design concepts: skills vs. rules vs. CLAUDE.md, tool-selection diagnosis, parallel investigation, and self-critique.</li>
+    </ul>
+  </div>
+
+  <!-- ============ PART A ============ -->
+  <h2 style="border-bottom:2px solid var(--accent);font-size:1.32rem">Part A — The Missing Chapter: Conversational AI Architecture Patterns</h2>
+  <p class="part-lead">This scenario had no theory chapter — only practice questions. What follows is the chapter, built from the reasoning behind Q61–76 plus current Anthropic documentation.</p>
+
+  <!-- A1 -->
+  <h3>A1. Statelessness, Cost, and Memory</h3>
+  <div class="card">
+    <p>The single fact that explains almost every "memory" question in this scenario: <strong>Claude has no server-side memory.</strong> Every API call is completely stateless. Whatever isn't in the <code>messages</code> array for a given request simply does not exist for the model when it generates that response.</p>
+
+    <div style="margin:14px 0">
+      <div class="payload-row"><span class="lbl">Call 1 (turn 1)</span><div class="payload-bar" style="width:15%"></div><span class="tok">~500 tokens sent</span></div>
+      <div class="payload-row"><span class="lbl">Call 25 (turn 25)</span><div class="payload-bar" style="width:55%"></div><span class="tok">~12,000 tokens sent</span></div>
+      <div class="payload-row"><span class="lbl">Call 50 (turn 50)</span><div class="payload-bar" style="width:95%"></div><span class="tok">~28,000 tokens sent</span></div>
+    </div>
+    <p style="font-size:.88rem;color:var(--muted);margin-top:0">Every bar is the <em>entire</em> conversation so far, resent from scratch — not an incremental delta. This is why latency and cost climb as a conversation grows (Guide Q67): more tokens must be transmitted and processed on every single call, not because Claude "gets slower" or "remembers more."</p>
+
+    <div class="callout trap">
+      <strong>Common Trap — Distractor Smells</strong>
+      Any option containing <code>session_id</code>, "Claude learns over time," "requires a vector database connection," or "the model builds an internal profile" is a distractor. None of these are part of Claude's architecture. If a memory problem shows up two turns after a fact was stated and the token count is nowhere near the limit, the answer is almost always: <strong>the application isn't including full history in the request</strong> (Guide Q64).
+    </div>
+
+    <div class="callout tip">
+      <strong>Exam Tip</strong>
+      Vector databases and semantic search are legitimate <em>optional strategies</em> for managing very large histories (see A2, tier 3) — but they are never a requirement for basic conversational memory. Basic memory = resend the messages array.
+    </div>
+  </div>
+
+  <!-- A2 -->
+  <h3>A2. The Context-Retention Strategy Ladder</h3>
+  <div class="card">
+    <p>This is the single most exam-tested decision in the scenario. Three questions (Q65, Q66, Q68) describe conversations at different scales with different failure modes — and each has a <em>different</em> correct mechanism. The exam is testing whether you understand <strong>why</strong> they differ, not just which keyword to pick.</p>
+
+    <table>
+      <thead><tr><th>Situation</th><th>Correct mechanism</th><th>Why the alternatives fail</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Growing <strong>single session</strong> (~78K tokens) with critical facts mixed into general chat — e.g., allergies and recipe quantities in a cooking session</td>
+          <td><strong>Hybrid:</strong> extract critical structured data + summarize general discussion + keep recent exchanges verbatim</td>
+          <td>Full summarization risks paraphrasing away an exact quantity or allergy. Truncating to "recent tokens only" drops the critical fact if it was stated early. External storage + semantic search is architectural overkill for one session.</td>
+        </tr>
+        <tr>
+          <td><strong>Rolling window</strong> (last 25 message pairs) losing earlier preferences</td>
+          <td>Hybrid: <strong>summarize the messages that fall out of the window</strong>, keep recent ones verbatim</td>
+          <td>A bigger window only delays the same problem to a later turn. Per-turn summarization adds overhead and compounds summarization errors. Pure vector search can miss context that isn't semantically similar to the current query.</td>
+        </tr>
+        <tr>
+          <td><strong>Months of sessions</strong>, 85K+ tokens total, user asks a <strong>needle query</strong> — "what did we conclude about X?"</td>
+          <td><strong>Semantic embeddings + retrieval</strong> of the relevant exchanges</td>
+          <td>Summarization compresses away the specific conclusion being asked about. A rolling window discards most of the history outright. Restructuring everything with XML tags doesn't solve the retrieval problem at this scale.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>Exam Tip — Rule of Thumb</strong>
+      Critical facts → structured extraction. Conversational coherence → keep recent exchanges verbatim. General bulk → summarize. <strong>Large archival history + needle queries</strong> → retrieval (semantic search). Match the scenario's scale and failure mode to the tier — don't default to "summarize everything" just because it sounds safe.
+    </div>
+
+    <p style="font-size:.88rem;color:var(--muted)">Anthropic's guidance on structuring retrieved context reinforces the retrieval tier: when you inject relevant exchanges pulled by semantic search back into the prompt, wrap them in <code>&lt;document&gt;</code>-style tags with source metadata, and consider asking Claude to quote the relevant part before answering — this cuts through noise the same way it does for long documents (Anthropic docs, long-context prompting).</p>
+  </div>
+
+  <!-- A3 -->
+  <h3>A3. Instruction Persistence &amp; Drift</h3>
+  <div class="card">
+    <p><strong>Where guidelines live:</strong> persistent behavioral constraints belong in the <strong>system prompt</strong> — never prepended to every user message (redundant overhead), never placed in the first assistant message (the model can and does deviate from its own prior statements), and never in environment variables (they have no effect on model behavior at all) (Guide Q71).</p>
+
+    <p><strong>Why drift happens even within token limits:</strong> a contractor-persona assistant can start giving generic advice by turn 7 at only 2,500 tokens — nowhere near a context limit (Guide Q75). The cause is <strong>not</strong> "attention weakening" and not "the system prompt was only sent once" (it's resent every call, per A1). The real cause: as assistant responses accumulate, they make up a growing share of the conversation's total text. The model increasingly pattern-matches to its <em>own prior outputs</em> rather than the system prompt, and the prompt's constraints become proportionally diluted.</p>
+
+    <h4 style="margin:16px 0 6px;font-size:.95rem">Fix-selection — the exam splits hairs here</h4>
+    <table>
+      <thead><tr><th>Symptom</th><th>Root cause</th><th>Correct fix</th><th>Why the other fixes lose</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>A <strong>verbose, abstract</strong> ruleset (e.g., a 2,800-token teaching methodology) is being ignored after a dozen turns</td>
+          <td>Abstract declarative rules force the model to re-derive behavior from principles every turn</td>
+          <td><strong>Replace the verbose rules with few-shot examples</strong> that demonstrate the desired behavior directly (Guide Q70)</td>
+          <td>Reminder injection treats a symptom, not the abstraction problem. Moving critical rules to the end of the prompt helps early recency, not turn-by-turn drift. Regenerate-on-mismatch is expensive and purely corrective.</td>
+        </tr>
+        <tr>
+          <td>Guidelines are <strong>fine as written</strong>, but compliance gradually decays over a long conversation (good for 10–15 turns, then drifts)</td>
+          <td>Dilution — accumulated assistant output outweighs the system prompt's proportional influence</td>
+          <td><strong>Inject user-role reminder messages</strong> at conversation breakpoints (Guide Q69)</td>
+          <td>Moving guidelines into the first user message reduces their authority further. Starting a new conversation destroys the context you need. Post-response validation-and-regeneration is corrective and adds latency.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>Exam Tip — Confirmed by Anthropic docs</strong>
+      Anthropic's own migration guidance for long conversations recommends injecting reminders "into the user turn" for context hydration and role consistency in very long conversations — the same mechanism tested in Q69 (Anthropic docs, prompting best practices).
+    </div>
+  </div>
+
+  <!-- A4 -->
+  <h3>A4. Response Shaping with Prefill</h3>
+  <div class="card">
+    <p>Users complaining about repetitive openings like "Certainly!" or "I'd be happy to help!" is a generation-level problem, and the most reliable fix is a generation-level tool: <strong>prefill</strong> — appending a partial assistant message to the end of the <code>messages</code> array. The model <em>continues</em> from that partial text instead of generating a fresh opening (Guide Q72).</p>
+    <div class="flow">
+      <div class="flow-box" style="background:#e8f0fd;color:#2d5fa6">messages: [...history, user turn]<span class="flow-note">no prefill</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="background:#fff6db;color:#7a5200">+ partial assistant: "Based on the logs, the root cause is"<span class="flow-note">prefill appended</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box" style="background:#dcf5e7;color:#1a6635">Claude continues the sentence<span class="flow-note">no "Certainly!" possible</span></div>
+    </div>
+    <p>This beats a negative system-prompt instruction ("don't say X") because instructions that describe what <em>not</em> to do are followed less reliably than shaping what the response actually starts with. Post-processing to strip greetings is a fragile workaround, and temperature controls randomness, not specific phrase patterns — none of it touches the actual generation the way prefill does.</p>
+
+    <div class="callout trap">
+      <strong>Common Trap — Read the Docs Caveat</strong>
+      Per current Anthropic documentation, prefilled assistant messages on the <strong>last turn</strong> are no longer supported starting with Claude 4.6-generation and newer models — such requests return a 400 error, because instruction-following has improved enough that most prefill use cases (formatting, eliminating preambles, avoiding refusals) have direct replacements: structured outputs, explicit system-prompt instructions, or tool calling. Know prefill as the classic architecture pattern the exam tests (older/earlier model generations support it, and it's the textbook answer to "how do you shape a response's opening deterministically"), but also know its replacement path exists for current-generation models.
+    </div>
+  </div>
+
+  <!-- A5 -->
+  <h3>A5. Real-Time Event Injection</h3>
+  <div class="card">
+    <p>When an external event fires mid-conversation — a webhook says a package shipped — the best place to surface it is <strong>prefixed onto the next user message</strong> (Guide Q73). This lands the update at a natural conversation boundary without disrupting the flow.</p>
+    <table>
+      <thead><tr><th>Option</th><th>Verdict</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Prefix the update to the next user message</td><td class="pill green">Correct</td><td>Natural boundary, no rebuild, no attribution confusion</td></tr>
+        <tr><td>Edit the system prompt mid-session</td><td class="pill red">Wrong</td><td>Architecturally cumbersome — requires rebuilding or patching the session</td></tr>
+        <tr><td>Send an immediate synthetic user message</td><td class="pill red">Wrong</td><td>Can break natural dialogue flow and confuse who "said" what</td></tr>
+        <tr><td>Force a status tool call every turn</td><td class="pill red">Wrong</td><td>Wasteful when the triggering event is rare</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- A6 -->
+  <h3>A6. Ambiguity &amp; Contradiction Handling</h3>
+  <div class="card">
+    <p>Three questions (Q63, Q74, Q76) look similar on the surface — "the assistant asks too many questions" or "user statements don't match" — but they resolve to two <em>opposite</em> correct behaviors depending on what's actually wrong.</p>
+    <table>
+      <thead><tr><th>Situation</th><th>Correct move</th><th>Why the alternatives fail</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Vague request ("help with the report," "book a venue") triggers 4+ clarifying questions and high abandonment</td>
+          <td><strong>Make reasonable assumptions, state them explicitly, proceed, invite corrections</strong></td>
+          <td>Hidden defaults leave the user unaware of what was decided for them. A compound question list or structured intake form still demands upfront effort — friction either way. Limiting to one question per turn is still slow, just spread out.</td>
+        </tr>
+        <tr>
+          <td><strong>Direct contradiction</strong> in stated preferences with real stakes (e.g., "very low risk tolerance" vs. "maximize my returns")</td>
+          <td><strong>Surface the contradiction and ask which matters more</strong></td>
+          <td>These are fundamentally incompatible goals — any automatic choice (most recent statement, a "balanced" compromise, showing both options) risks not matching what the user actually wants, and a balanced answer that doesn't name the conflict just hides it.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout tip">
+      <strong>Exam Tip — The Dividing Line</strong>
+      Ambiguity that is <strong>reversible or low-stakes</strong> (a vague request with no conflicting signals) → assume-and-state. A request with <strong>incompatible goals</strong> or a <strong>consequential/irreversible</strong> choice on the line → surface-and-ask. The exam rewards knowing which side of that line a scenario falls on, not a single universal rule.
+    </div>
+  </div>
+
+  <!-- A7 -->
+  <h3>A7. Safe Execution &amp; Tool-Level Reliability</h3>
+  <div class="card">
+    <p><strong>Guaranteed preview before a destructive action (Guide Q61):</strong> when production monitoring shows an agent bypassing a "preview first" convention, the fix has to be architectural, not instructional.</p>
+    <div class="flow">
+      <div class="flow-box" style="background:#fce8e8;color:#8b1a1a">preview_remove_member<span class="flow-note">returns impact + single-use confirmation token</span></div>
+      <div class="flow-arrow">→ token →</div>
+      <div class="flow-box" style="background:#dcf5e7;color:#1a6635">execute_remove_member<span class="flow-note">REQUIRES that exact token to run</span></div>
+    </div>
+    <p>Two tools bound by a single-use token make the sequence <strong>architecturally impossible to skip</strong>. This beats prompt instructions with few-shot examples (probabilistic — the model can still call the destructive tool directly), a server-side timing window ("preview happened within 60 seconds") which is a heuristic that can be gamed or fail on timing, and orchestration-layer confirmation annotations, which depend on infrastructure outside the tool contract itself.</p>
+
+    <div class="callout tip">
+      <strong>Exam Tip — Recurring Logic</strong>
+      This is the same principle from Day 3: <strong>deterministic (code-level) constraints beat probabilistic (prompt-level) ones for anything critical.</strong> Whenever a scenario says an agent "sometimes" or "occasionally" skips a required step, the fix that wins is the one that makes skipping impossible at the tool/code level — not the one that asks more nicely.
+    </div>
+
+    <p><strong>Mixed failure modes inside one tool (Guide Q62):</strong> if a tool fails 8% of the time from transient network timeouts and 4% from permanent query-syntax errors, and both currently return an identical error, the fix belongs <strong>inside the tool</strong>: auto-retry with backoff for the transient case, return syntax errors immediately with validation details for the permanent case. The tool has definitive, structural knowledge of which failure it just hit — it shouldn't hand that ambiguity to the agent as a <code>retryable</code> flag to interpret, and it shouldn't rely on the agent following prompt-level retry instructions.</p>
+  </div>
+
+  <!-- KEY FACTS -->
+  <h2>Key Facts — Memorize These</h2>
+  <div class="keyfacts">
+    <ul>
+      <li>Claude API is <span>stateless</span> — no <span>session_id</span> parameter exists; the full <span>messages</span> array must be resent every call</li>
+      <li>Cost/latency scale with <span>tokens resent</span>, not with "session state" or database slowdown</li>
+      <li>Ladder: critical facts → <span>structured extraction</span> · coherence → <span>verbatim recent</span> · bulk → <span>summarize</span> · large archive + needle query → <span>semantic retrieval</span></li>
+      <li>Drift root cause = <span>dilution</span> of the system prompt's proportional weight — not "attention weakening," not "sent only once"</li>
+      <li>Guidelines belong in the <span>system prompt</span> only — never first user/assistant message, never env vars</li>
+      <li>Abstract rules ignored → <span>few-shot examples</span>; guidelines fine but decaying gradually → <span>user-role reminder injection</span></li>
+      <li><span>Prefill</span> = partial assistant message the model continues from; caveat — unsupported on the last turn for Claude 4.6+/Mythos-generation models per Anthropic docs</li>
+      <li>Real-time events → <span>prefix the next user message</span>, not a system-prompt edit or synthetic message</li>
+      <li>Assume-and-state = reversible/low-stakes ambiguity; surface-and-ask = <span>incompatible goals</span> or high-stakes/irreversible choices</li>
+      <li><span>Two-tool token binding</span> &gt; prompt instructions &gt; timing heuristics &gt; orchestration annotations, for guaranteeing step order</li>
+      <li>Tool-level retry: transient errors auto-retry with backoff <span>inside the tool</span>; permanent errors return immediately with validation detail</li>
+      <li><span>context: fork</span> → isolates verbose skill/subagent output from the main session</li>
+      <li>Context useful for only one task type → <span>skill</span>, not always-loaded CLAUDE.md or path rules</li>
+      <li>500+ line CLAUDE.md → split into <span>.claude/rules/</span> topical files</li>
+      <li>Agent picks the wrong tool → check <span>tool descriptions FIRST</span>, before few-shot examples or classifiers</li>
+      <li>Multi-issue request with redundant fetches → <span>decompose + parallel investigate + shared context</span> + synthesize</li>
+      <li>Inconsistent completeness that varies case by case → <span>self-critique / evaluator-optimizer</span> stage</li>
+    </ul>
+  </div>
+
+  <!-- ============ PART B ============ -->
+  <h2 style="border-bottom:2px solid var(--accent);font-size:1.32rem">Part B — Six You Missed: Targeted Drills</h2>
+  <p class="part-lead">Six concepts from other scenarios that came up wrong on the mock. Each card: the scenario, the correct answer and principle, and the trigger phrase to watch for next time.</p>
+
+  <div class="drill-card">
+    <h4>Q35 — Verbose skill output degrades the session</h4>
+    <p>A <code>/analyze-codebase</code> skill runs deep dependency and quality analysis; afterward Claude is less responsive and loses track of the original task.</p>
+    <p><strong>Correct fix:</strong> add <code>context: fork</code> to the skill's frontmatter. Running the analysis in an isolated subagent context keeps it full-powered while the main session's context window stays clean — nothing about the analysis itself needs to shrink.</p>
+    <p><span class="trigger">Trigger: "skill output makes Claude lose track of the task" → context: fork.</span></p>
+  </div>
+
+  <div class="drill-card">
+    <h4>Q38 — Context useful only for one type of task</h4>
+    <p>Endpoint examples dramatically improve consistency when generating new API endpoints, but they're irrelevant noise during debugging or code review in the same directory.</p>
+    <p><strong>Correct fix:</strong> a skill invoked on demand via slash command — not project CLAUDE.md (always loaded, wastes tokens on unrelated work) and not path-based rules keyed to the API directory (those would still fire for debugging and review, which is exactly the noise you're trying to avoid).</p>
+    <p><span class="trigger">Trigger: "context useful only during task X, not other work in the same area" → skill.</span></p>
+  </div>
+
+  <div class="drill-card">
+    <h4>Q42 — A 500-line CLAUDE.md is unmanageable</h4>
+    <p>A single sprawling CLAUDE.md mixes testing conventions, API conventions, and general standards, and it's hard to maintain or reason about.</p>
+    <p><strong>Correct fix:</strong> split into topical files under <code>.claude/rules/</code> (e.g., <code>testing.md</code>, <code>api-conventions.md</code>), each scoped with a <code>paths</code> glob so it only loads for relevant files.</p>
+    <p><span class="trigger">Trigger: "organize sprawling project instructions into focused modules" → .claude/rules/.</span></p>
+  </div>
+
+  <table>
+    <caption style="caption-side:top;text-align:left;font-weight:600;margin-bottom:6px">Confusion-pair cheat sheet — Q35 / Q38 / Q42 style answers</caption>
+    <thead><tr><th>Nature of the content</th><th>Mechanism</th></tr></thead>
+    <tbody>
+      <tr><td>Always-on standard, no developer action needed</td><td>Root/project <code>CLAUDE.md</code></td></tr>
+      <tr><td>Convention conditional on file type/location</td><td><code>.claude/rules/</code> + <code>paths</code> glob</td></tr>
+      <tr><td>Context or workflow useful only on demand for one task type</td><td>Skill (invoked explicitly)</td></tr>
+      <tr><td>Output is verbose or exploratory and would pollute the session</td><td>+ <code>context: fork</code> on top of the skill</td></tr>
+    </tbody>
+  </table>
+
+  <div class="drill-card">
+    <h4>Q46 — Agent picks the wrong tool</h4>
+    <p>An agent calls <code>get_customer</code> when a user asks about order status, when <code>lookup_order</code> would be correct.</p>
+    <p><strong>Correct diagnosis order:</strong> check the <strong>tool descriptions</strong> first — they're the primary input the model uses to choose a tool. Only after confirming descriptions clearly differentiate purpose should you reach for few-shot examples; jumping straight to a preprocessing classifier or merging tools skips the cheapest, most likely fix.</p>
+    <p><span class="trigger">Trigger: "what should you check FIRST when tool selection is wrong" → tool descriptions.</span></p>
+  </div>
+
+  <div class="drill-card">
+    <h4>Q48 — Multi-issue requests balloon into 12+ sequential tool calls</h4>
+    <p>Simple single-issue requests resolve in 3–4 tool calls at 91% success; complex multi-issue requests ("billed twice, discount didn't apply, want to cancel") average 12+ calls at only 54% success, often re-fetching the same customer data for each issue investigated in sequence.</p>
+    <p><strong>Correct fix:</strong> decompose the request into separate issues, investigate them <strong>in parallel</strong> using <strong>shared customer context</strong>, then synthesize one resolution. Few-shot examples of ideal call sequences don't fix the structural root cause — redundant fetching and serial looping.</p>
+    <p><span class="trigger">Trigger: "sequential investigation + redundant data fetching across sub-issues" → decompose + parallelize + shared context.</span></p>
+  </div>
+
+  <div class="drill-card">
+    <h4>Q52 — Accurate but inconsistently complete explanations</h4>
+    <p>Resolutions are technically correct, but the agent sometimes omits policy details, timelines, or next steps — and which details are missing varies case by case, with no fixed pattern.</p>
+    <p><strong>Correct fix:</strong> add a <strong>self-critique stage</strong> (evaluator-optimizer pattern) where the agent checks its own draft against completeness criteria before sending. Few-shot examples only cover the specific patterns you demonstrated — they can't anticipate gaps that vary per case; self-critique catches case-specific omissions without adding human oversight.</p>
+    <p><span class="trigger">Trigger: "inconsistent completeness, gaps vary case by case, no human oversight allowed" → self-critique / evaluator-optimizer.</span></p>
+  </div>
+
+  <!-- ============ PART C ============ -->
+  <h2 style="border-bottom:2px solid var(--accent);font-size:1.32rem">Part C — Practice</h2>
+
+  <!-- FLASHCARDS -->
+  <h3>Flashcards</h3>
+
+  <details class="flash">
+    <summary>Does Claude remember earlier turns server-side? What must the application do on every request?</summary>
+    <div>No — the Claude API is fully stateless. The application must resend the complete <code>messages</code> array (all prior turns) on every single call. There is no <code>session_id</code> parameter and no server-side memory; a vector database is an optional strategy for managing large histories, never a requirement for basic memory.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Why do cost and latency climb as a conversation passes 40–50 turns, even if response length stays constant?</summary>
+    <div>Because the full conversation history is resent with every API call. As the conversation grows, each request's token payload grows too — more tokens to transmit and process, not a slowdown in some backend database or an internal user profile the model is building.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What's the rule of thumb for choosing a context-retention strategy as a conversation scales?</summary>
+    <div>Critical facts (allergies, quantities, dates) → extract into structured data. Conversational coherence → keep recent exchanges verbatim. General bulk discussion → summarize. Large archival history (months of sessions) with specific "what did we conclude about X" needle queries → semantic embeddings + retrieval. Most real scenarios need a hybrid of at least two of these, not a single mechanism.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Why does instruction drift happen at only 2,500 tokens — well within any context limit?</summary>
+    <div>Accumulated assistant responses dilute the system prompt's proportional influence on the conversation. The model increasingly pattern-matches its own prior outputs rather than the original constraints. It is not "attention weakening," and the system prompt is not "sent only once" — it's resent every call, like the rest of the history.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Where do persistent behavioral guidelines belong, and why not the first assistant message?</summary>
+    <div>The system prompt — it is specifically designed for constraints that apply throughout the conversation. The first assistant message is unreliable because the model can deviate from its own prior statements over time; prepending guidelines to every user message is redundant overhead; environment variables have no effect on model behavior at all.</div>
+  </details>
+
+  <details class="flash">
+    <summary>A verbose abstract ruleset is being ignored vs. guidelines that are fine but decay over a long conversation — what's the fix for each?</summary>
+    <div>Verbose/abstract rules ignored → replace them with few-shot examples demonstrating the desired behavior directly (concrete patterns beat abstract rules the model has to re-derive every turn). Guidelines fine but gradually decaying → inject user-role reminder messages at conversation breakpoints. Don't swap these two — the exam tests the distinction.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What is prefill, why is it more reliable than a "don't say X" system instruction, and what's the current caveat?</summary>
+    <div>Prefill appends a partial assistant message to the end of the <code>messages</code> array; the model continues generating from that partial text instead of starting fresh, which shapes the response at the generation level rather than hoping the model follows a negative instruction. Caveat: per Anthropic's docs, prefilled responses on the last assistant turn are no longer supported (400 error) on Claude 4.6-generation and newer/Mythos models — current guidance points to structured outputs or direct instructions instead.</div>
+  </details>
+
+  <details class="flash">
+    <summary>A webhook fires mid-conversation with a real-time update. Where should it go?</summary>
+    <div>Prefixed onto the next user message — this lands the update at a natural conversation boundary. Editing the system prompt mid-session is architecturally cumbersome, a synthetic user message can confuse attribution, and forcing a status tool call every turn wastes calls on a rare event.</div>
+  </details>
+
+  <details class="flash">
+    <summary>What's the dividing line between "assume and state" and "surface and ask" when a request is ambiguous or preferences conflict?</summary>
+    <div>Reversible, low-stakes ambiguity (a vague request with no conflicting signals) → make reasonable assumptions, state them explicitly, proceed, invite corrections. Incompatible goals or a consequential/irreversible choice (e.g., "low risk tolerance" vs. "maximize returns") → surface the contradiction and ask the user which matters more. Never silently pick one side of a real contradiction.</div>
+  </details>
+
+  <details class="flash">
+    <summary>How do you make a "preview before destructive action" rule impossible to skip, and how should a tool handle mixed failure types?</summary>
+    <div>Split into two tools bound by a single-use confirmation token: the preview tool returns impact details plus the token, and the execute tool requires that exact token — architecturally impossible to bypass, unlike prompt instructions, timing heuristics, or orchestration-layer annotations. For mixed failures, handle retries inside the tool: auto-retry with backoff for transient errors, return validation details immediately for permanent ones — the tool has definitive knowledge of the error type, the agent shouldn't have to guess.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Drill — A `/analyze-codebase` skill's verbose output makes Claude lose track of the original task. What's the fix?</summary>
+    <div>Add <code>context: fork</code> to the skill's frontmatter. This runs the analysis in an isolated subagent context so the large output never touches the main session's context window, while the analysis itself stays full-powered.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Drill — Endpoint examples help only when generating new endpoints, not during debugging or review in the same directory. What's the mechanism?</summary>
+    <div>A skill invoked on demand via slash command. CLAUDE.md would load the examples always (wasting tokens on unrelated work); path-based rules keyed to the API directory would still fire for debugging and review — exactly the noise you're avoiding.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Drill — A 500-line CLAUDE.md mixing testing, API, and general conventions is unmanageable. What's the fix?</summary>
+    <div>Split it into topical files under <code>.claude/rules/</code> (e.g. <code>testing.md</code>, <code>api-conventions.md</code>), each scoped with a <code>paths</code> glob so it only loads for relevant files — instead of one monolithic always-loaded file.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Drill — An agent keeps calling the wrong tool for a request type. What should you check first?</summary>
+    <div>The tool descriptions. They are the primary input the model uses to decide which tool to call — before reaching for few-shot examples, a preprocessing classifier, or merging tools together, verify the descriptions clearly differentiate each tool's purpose.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Drill — Complex multi-issue requests balloon to 12+ tool calls with redundant customer data fetches. What's the fix?</summary>
+    <div>Decompose the request into separate issues, investigate them in parallel using shared customer context, then synthesize one resolution. This eliminates redundant fetching and reduces serial tool-call loops — few-shot examples of ideal sequences don't address the structural cause.</div>
+  </details>
+
+  <details class="flash">
+    <summary>Drill — Resolutions are accurate but explanations inconsistently omit policy details, timelines, or next steps, varying case by case. What's the fix, without adding human oversight?</summary>
+    <div>Add a self-critique stage (evaluator-optimizer pattern): the agent evaluates its own draft response against completeness criteria before sending it. Few-shot examples only cover the patterns you demonstrated; self-critique catches case-specific gaps that vary unpredictably.</div>
+  </details>
+
+  <!-- SELF-QUIZ -->
+  <h3>Self-Quiz — 12 Questions</h3>
+  <p style="color:var(--muted);font-size:.9rem">New scenarios, same decision rules as Q61–76 and the six drills above. Select one answer per question, then click <strong>Check answers</strong> to score.</p>
+
+  <form id="quiz">
+
+    <fieldset class="q" data-answer="a">
+      <legend>Q1. A meal-planning assistant is told in turn 1 that the user is allergic to shellfish. Three turns later it suggests a shrimp stir-fry. Token usage is nowhere near the context limit. What's the most likely cause?</legend>
+      <label><input type="radio" name="q1" value="a"> A. The application is not including the full conversation history in each API request.</label>
+      <label><input type="radio" name="q1" value="b"> B. Claude's session_id expired and needs to be refreshed.</label>
+      <label><input type="radio" name="q1" value="c"> C. The context window overflowed and dropped the earliest message.</label>
+      <label><input type="radio" name="q1" value="d"> D. Claude requires a connected vector database to retain allergy information.</label>
+      <div class="expl">
+        <span class="correct-lbl">A is correct.</span> Claude has no server-side memory — every request is stateless and must resend the complete <code>messages</code> array. If turn 1 isn't in the request that generates turn 4's response, the model has no way to know about it.
+        <div class="distractor">B: there is no <code>session_id</code> parameter in the Claude API — this is a classic distractor smell.</div>
+        <div class="distractor">C: ruled out by the scenario stating token usage is nowhere near the limit.</div>
+        <div class="distractor">D: a vector database is an optional strategy for large histories, never a requirement for basic memory.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="b">
+      <legend>Q2. A support chatbot's per-response cost and latency climb steadily as a conversation passes turn 40, even though response length stays roughly constant. What's the primary cause?</legend>
+      <label><input type="radio" name="q2" value="a"> A. Claude's backend database slows down as more rows accumulate for that conversation.</label>
+      <label><input type="radio" name="q2" value="b"> B. The full conversation history is resent with every API call, so the request payload grows each turn.</label>
+      <label><input type="radio" name="q2" value="c"> C. Claude begins building an internal profile of the user that requires extra compute.</label>
+      <label><input type="radio" name="q2" value="d"> D. The provider charges a flat per-session fee that increases with session duration.</label>
+      <div class="expl">
+        <span class="correct-lbl">B is correct.</span> The API is stateless — the entire history is resent on every call, so the payload (and therefore tokens processed) grows with conversation length.
+        <div class="distractor">A: no such backend database exists in Claude's architecture.</div>
+        <div class="distractor">C: false — no internal state persists between calls.</div>
+        <div class="distractor">D: pricing is token-based, not tied to session duration.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="c">
+      <legend>Q3. A telehealth intake assistant runs a single continuous session that reaches 65,000 tokens, mixing a patient's medication allergies and dosage requests with a lot of small talk. You need to cut tokens without risking a dangerous omission. What's the best approach?</legend>
+      <label><input type="radio" name="q3" value="a"> A. Summarize the entire conversation into one paragraph.</label>
+      <label><input type="radio" name="q3" value="b"> B. Keep only the most recent 15,000 tokens.</label>
+      <label><input type="radio" name="q3" value="c"> C. Extract the critical structured data (allergies, dosages) into a compact block, summarize the general discussion, and keep the most recent exchanges verbatim.</label>
+      <label><input type="radio" name="q3" value="d"> D. Store the whole conversation externally and retrieve pieces later via semantic search.</label>
+      <div class="expl">
+        <span class="correct-lbl">C is correct.</span> The hybrid approach preserves safety-critical precision (allergies, dosages) while still cutting overall tokens.
+        <div class="distractor">A: full summarization risks paraphrasing away an exact dosage or allergy.</div>
+        <div class="distractor">B: truncation drops the allergy statement if it was made early in the session.</div>
+        <div class="distractor">D: architectural overkill for one continuous session — that pattern is for multi-session archives.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="c">
+      <legend>Q4. A fitness-coaching assistant keeps a rolling window of the last 30 exchanges. Users complain it "re-asks" about injury history and goals stated earlier in the same multi-week program. What's the most effective fix?</legend>
+      <label><input type="radio" name="q4" value="a"> A. Increase the window to 60 exchanges.</label>
+      <label><input type="radio" name="q4" value="b"> B. Run a fresh summarization pass on every single turn and prepend it.</label>
+      <label><input type="radio" name="q4" value="c"> C. Use a hybrid: summarize the exchanges that fall out of the window, keep the recent ones verbatim.</label>
+      <label><input type="radio" name="q4" value="d"> D. Switch to pure vector similarity search over the whole history.</label>
+      <div class="expl">
+        <span class="correct-lbl">C is correct.</span> Summarizing dropped exchanges preserves a compressed version of the goals and injury history permanently, instead of losing them outright.
+        <div class="distractor">A: a bigger window only delays the same failure at a larger scale.</div>
+        <div class="distractor">B: compounds summarization error every turn and adds needless overhead.</div>
+        <div class="distractor">D: can miss injury history that isn't phrased similarly to the current query.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="c">
+      <legend>Q5. A language-tutoring app has run weekly sessions for four months (90,000+ tokens across sessions). A learner asks, "What grammar mistake did we focus on back in March?" The assistant gives a generic answer. What's the most effective approach?</legend>
+      <label><input type="radio" name="q5" value="a"> A. Truncate to a rolling window of the last 10 sessions.</label>
+      <label><input type="radio" name="q5" value="b"> B. Maintain one progressively updated summary of "key conclusions."</label>
+      <label><input type="radio" name="q5" value="c"> C. Retrieve the relevant exchanges via semantic embeddings search.</label>
+      <label><input type="radio" name="q5" value="d"> D. Wrap every session in XML tags marking its topic.</label>
+      <div class="expl">
+        <span class="correct-lbl">C is correct.</span> Only retrieval scales to months of archives while surfacing the specific March exchange on demand.
+        <div class="distractor">A: discards the March session outright.</div>
+        <div class="distractor">B: compresses away exactly the specific detail being asked about.</div>
+        <div class="distractor">D: requires restructuring all historical content and still doesn't solve "find the relevant needle."</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="b">
+      <legend>Q6. A legal-assistant persona follows its formal, disclaimer-heavy tone for the first dozen turns of a long client conversation, then gradually shifts to casual, disclaimer-free answers. The conversation is still well within the token limit. What's the best solution?</legend>
+      <label><input type="radio" name="q6" value="a"> A. Move the persona description into the first user message so it's more prominent.</label>
+      <label><input type="radio" name="q6" value="b"> B. Insert user-role reminder messages reinforcing the persona at conversation breakpoints.</label>
+      <label><input type="radio" name="q6" value="c"> C. Start a new conversation every 15 turns.</label>
+      <label><input type="radio" name="q6" value="d"> D. Add a post-response check that regenerates any answer missing a disclaimer.</label>
+      <div class="expl">
+        <span class="correct-lbl">B is correct.</span> Periodic reinforcement counters the dilution of the system prompt's proportional influence as more assistant output accumulates.
+        <div class="distractor">A: weakens authority further — user messages don't carry the same weight as the system prompt.</div>
+        <div class="distractor">C: destroys the case context the client has already built up.</div>
+        <div class="distractor">D: corrective and expensive, not preventive.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="b">
+      <legend>Q7. A customer-support bot has a 3,000-token system prompt spelling out an elaborate brand-voice methodology (tone gradients, escalation phrasing rules). By turn 10 it's answering in a flat, generic tone. What's the most effective fix?</legend>
+      <label><input type="radio" name="q7" value="a"> A. Inject a reminder of the brand voice every 4–5 turns.</label>
+      <label><input type="radio" name="q7" value="b"> B. Replace the abstract methodology with 4–5 concrete few-shot examples of on-brand responses.</label>
+      <label><input type="radio" name="q7" value="c"> C. Move the critical rules to the very end of the system prompt.</label>
+      <label><input type="radio" name="q7" value="d"> D. Add an evaluation step that regenerates any off-brand response.</label>
+      <div class="expl">
+        <span class="correct-lbl">B is correct.</span> A long declarative ruleset forces the model to re-derive behavior from abstractions every turn; concrete examples give it a pattern to match instead, which holds up far better across turns.
+        <div class="distractor">A: treats a symptom of an overly abstract prompt rather than the root cause.</div>
+        <div class="distractor">C: helps early-turn recency, not turn-level drift.</div>
+        <div class="distractor">D: expensive and purely reactive.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="c">
+      <legend>Q8. Users complain that every response from a coding assistant opens with "Great question! Let's dive in..." before answering. What's the most effective approach?</legend>
+      <label><input type="radio" name="q8" value="a"> A. Lower the temperature to reduce phrase variety.</label>
+      <label><input type="radio" name="q8" value="b"> B. Add a system-prompt instruction: "Never say Great question."</label>
+      <label><input type="radio" name="q8" value="c"> C. Append a partial assistant message that already starts the direct answer, so Claude continues from it.</label>
+      <label><input type="radio" name="q8" value="d"> D. Strip the opening phrase in post-processing before displaying the response.</label>
+      <div class="expl">
+        <span class="correct-lbl">C is correct.</span> Prefilling shapes the response at the generation level — the model continues the partial message instead of generating a new opening.
+        <div class="distractor">B: negative instructions ("don't say X") are followed less reliably than shaping the actual start of the text.</div>
+        <div class="distractor">D: a fragile workaround that doesn't fix the underlying generation pattern.</div>
+        <div class="distractor">A: controls randomness, not specific phrasing.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="d">
+      <legend>Q9. A travel-assistant webhook fires mid-chat: the user's flight has been delayed 90 minutes. You want the next response to mention this naturally. What's the best approach?</legend>
+      <label><input type="radio" name="q9" value="a"> A. Rewrite the system prompt to include the delay before generating the next response.</label>
+      <label><input type="radio" name="q9" value="b"> B. Send an immediate synthetic user message announcing the delay.</label>
+      <label><input type="radio" name="q9" value="c"> C. Force the assistant to call a flight-status tool on every single turn from now on.</label>
+      <label><input type="radio" name="q9" value="d"> D. Prefix the delay update to the next real user message.</label>
+      <div class="expl">
+        <span class="correct-lbl">D is correct.</span> Injecting the update at the natural boundary of the next user turn is simplest and doesn't disrupt flow or attribution.
+        <div class="distractor">A: architecturally cumbersome — rebuilding or editing the system prompt mid-session.</div>
+        <div class="distractor">B: risks confusing the user about who "said" that.</div>
+        <div class="distractor">C: wasteful for a rare event.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="c">
+      <legend>Q10. A calendar assistant, given "set up a meeting with the team next week," asks 5 clarifying questions (day, time, duration, attendees, location) before doing anything, and 35% of users abandon the request. What approach best improves the trade-off?</legend>
+      <label><input type="radio" name="q10" value="a"> A. Use a structured intake form instead of chat questions.</label>
+      <label><input type="radio" name="q10" value="b"> B. Ask all 5 questions in a single compound message.</label>
+      <label><input type="radio" name="q10" value="c"> C. Make reasonable assumptions (e.g., 30-min meeting, next available slot, existing team list), state them clearly, and let the user correct them.</label>
+      <label><input type="radio" name="q10" value="d"> D. Silently apply default values without mentioning them.</label>
+      <div class="expl">
+        <span class="correct-lbl">C is correct.</span> This is reversible, low-stakes ambiguity — a calendar invite is easy to edit — so proceeding with stated assumptions removes the back-and-forth while keeping the user in control.
+        <div class="distractor">A &amp; B: still demand upfront effort before any value is delivered.</div>
+        <div class="distractor">D: leaves the user unaware of what was decided on their behalf, so they can't easily catch a wrong assumption.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="d">
+      <legend>Q11. A user tells a shopping assistant "I need the absolute cheapest shipping option" and later, in the same order flow, "but it must arrive by tomorrow no matter what." They then ask the assistant to just pick a shipping method. What's the best approach?</legend>
+      <label><input type="radio" name="q11" value="a"> A. Pick the cheapest option since it was mentioned first.</label>
+      <label><input type="radio" name="q11" value="b"> B. Pick the fastest option since it was mentioned most recently.</label>
+      <label><input type="radio" name="q11" value="c"> C. Recommend a mid-tier option that balances both without naming the conflict.</label>
+      <label><input type="radio" name="q11" value="d"> D. Point out that cheapest and guaranteed-next-day are contradictory and ask which one matters more for this order.</label>
+      <div class="expl">
+        <span class="correct-lbl">D is correct.</span> This is a direct contradiction with real consequences (cost vs. deadline), not an ambiguity gap. Surfacing the conflict and asking is the only way to guarantee the outcome matches what the user actually wants.
+        <div class="distractor">A &amp; B: either automatic choice may not match what actually matters to the user for this order.</div>
+        <div class="distractor">C: a "balanced" pick that doesn't name the conflict just hides it instead of resolving it.</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q" data-answer="c">
+      <legend>Q12. Your <code>delete_project</code> tool is supposed to be preceded by a <code>preview_delete_project</code> dry run, but production logs show the agent sometimes calls the destructive version directly. You need this to be impossible, not just discouraged. What's the most reliable approach?</legend>
+      <label><input type="radio" name="q12" value="a"> A. Add explicit system-prompt instructions and few-shot examples requiring the preview step first.</label>
+      <label><input type="radio" name="q12" value="b"> B. Add server-side logic that allows deletion only if a preview call with the same project ID happened in the last 2 minutes.</label>
+      <label><input type="radio" name="q12" value="c"> C. Split into two tools: <code>preview_delete_project</code> returns a single-use confirmation token; <code>delete_project</code> requires that exact token to execute.</label>
+      <label><input type="radio" name="q12" value="d"> D. Configure the orchestration layer to prompt a human for approval before forwarding any call annotated as destructive.</label>
+      <div class="expl">
+        <span class="correct-lbl">C is correct.</span> Token binding makes the sequence architecturally required, not merely instructed — the destructive tool cannot function without a token only the preview tool can mint.
+        <div class="distractor">A: probabilistic prompt compliance — the exact failure mode already being reported.</div>
+        <div class="distractor">B: a timing heuristic, not a real dependency — it can be gamed or fail on timing.</div>
+        <div class="distractor">D: depends on orchestration-layer infrastructure and annotation, an extra moving part rather than a hard tool-level constraint.</div>
+        Recurring exam logic: deterministic (code-level) constraints beat probabilistic (prompt-level) ones for critical rules.
+      </div>
+    </fieldset>
+
+    <button type="button" id="check-btn">Check answers</button>
+    <div id="score-box"></div>
+  </form>
+
+  <!-- CLOSING BANNER -->
+  <div class="closing-banner">Retake the <span>Day 10 mock</span> tomorrow — target <span>38+/46</span>.</div>
+
+  <!-- FOOTER NAV -->
+  <div class="footer-nav">
+    <a href="day-10.html">← Day 10</a>
+    <span class="footer-center">Day 11 — Bonus Remediation</span>
+    <a href="index.html">Home</a>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+document.getElementById('check-btn').addEventListener('click', function() {
+  var questions = document.querySelectorAll('fieldset.q');
+  var correct = 0;
+  questions.forEach(function(q, i) {
+    var answer = q.dataset.answer;
+    var selected = q.querySelector('input[name="q' + (i+1) + '"]:checked');
+    var expl = q.querySelector('.expl');
+    expl.style.display = 'block';
+    q.classList.remove('correct', 'wrong');
+    if (selected && selected.value === answer) {
+      q.classList.add('correct');
+      correct++;
+    } else {
+      q.classList.add('wrong');
+    }
+  });
+  var total = questions.length;
+  var pct = Math.round(correct / total * 100);
+  var verdict = pct >= 80
+    ? '<span style="color:var(--ok)">Exam-ready for this topic.</span>'
+    : '<span style="color:var(--warn)">Review the explanations above and retry.</span>';
+  document.getElementById('score-box').innerHTML =
+    'Score: ' + correct + ' / ' + total + ' (' + pct + '%) — ' + verdict;
+  document.getElementById('check-btn').disabled = true;
+});
+</script>
+<script>(function(){var b=document.createElement('button');b.className='dm-toggle';
+b.setAttribute('aria-label','Toggle dark mode');b.title='Toggle dark mode';
+function ic(){b.textContent=document.documentElement.classList.contains('dark')?'☀️':'🌙'}
+ic();b.onclick=function(){var d=document.documentElement.classList.toggle('dark');
+try{localStorage.setItem('theme',d?'dark':'light')}catch(e){}ic()};
+document.body.appendChild(b);})();</script>
+<script>(function(){var a=document.createElement('a');a.className='dm-home';a.href='index.html';
+a.title='All days (home)';a.setAttribute('aria-label','Back to index');a.textContent='🏠';
+document.body.appendChild(a);})();</script>
+</body>
+</html>
